@@ -2,7 +2,6 @@ import { Bookmark, Compass, Trash2 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { MovieCard } from '@/components/movie/MovieCard';
 import { useWatchlist } from '@/context/WatchlistContext';
-import { getMoviesByIds } from '@/services/movieService';
 import type { Movie } from '@/types/movie';
 
 interface WatchlistPageProps {
@@ -10,8 +9,7 @@ interface WatchlistPageProps {
 }
 
 export function WatchlistPage({ onPlayTrailer }: WatchlistPageProps) {
-  const { watchlistIds, removeFromWatchlist, clearWatchlist } = useWatchlist();
-  const savedMovies = getMoviesByIds(watchlistIds);
+  const { watchlistMovies, removeFromWatchlist, clearWatchlist } = useWatchlist();
 
   return (
     <div className="mx-auto max-w-7xl px-6 pt-28 pb-16 sm:px-10">
@@ -24,13 +22,13 @@ export function WatchlistPage({ onPlayTrailer }: WatchlistPageProps) {
             My Watchlist
           </h1>
           <p className="mt-2 text-sm text-cinema-muted">
-            {savedMovies.length === 0
+            {watchlistMovies.length === 0
               ? 'Your personal screening queue is currently empty.'
-              : `${savedMovies.length} ${savedMovies.length === 1 ? 'film' : 'films'} queued for your next screening.`}
+              : `${watchlistMovies.length} ${watchlistMovies.length === 1 ? 'film' : 'films'} queued for your next screening.`}
           </p>
         </div>
 
-        {savedMovies.length > 0 && (
+        {watchlistMovies.length > 0 && (
           <button
             type="button"
             onClick={clearWatchlist}
@@ -42,7 +40,7 @@ export function WatchlistPage({ onPlayTrailer }: WatchlistPageProps) {
         )}
       </div>
 
-      {savedMovies.length === 0 ? (
+      {watchlistMovies.length === 0 ? (
         <div className="mt-12 flex flex-col items-center justify-center rounded-2xl border border-white/10 bg-cinema-surface/50 px-6 py-20 text-center">
           <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-full border border-cinema-gold/30 bg-cinema-gold/10 text-cinema-gold">
             <Bookmark className="h-6 w-6" />
@@ -63,7 +61,7 @@ export function WatchlistPage({ onPlayTrailer }: WatchlistPageProps) {
         </div>
       ) : (
         <div className="mt-10 grid grid-cols-2 gap-x-6 gap-y-10 sm:grid-cols-3 lg:grid-cols-4">
-          {savedMovies.map((movie) => (
+          {watchlistMovies.map((movie) => (
             <div key={movie.id} className="flex flex-col">
               <MovieCard movie={movie} onPlayTrailer={onPlayTrailer} />
               <button

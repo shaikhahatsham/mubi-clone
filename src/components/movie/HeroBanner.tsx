@@ -100,7 +100,7 @@ export function HeroBanner({ movies, onPlayTrailer }: HeroBannerProps) {
 
             <button
               type="button"
-              onClick={() => toggleWatchlist(activeMovie.id)}
+              onClick={() => toggleWatchlist(activeMovie)}
               className={`inline-flex items-center gap-2 rounded-full border px-5 py-3 text-xs font-semibold uppercase tracking-widest transition ${
                 saved
                   ? 'border-cinema-gold bg-cinema-gold/20 text-cinema-gold'

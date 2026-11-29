@@ -5,7 +5,7 @@ import { MovieCard } from '@/components/movie/MovieCard';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { LoadingSkeleton } from '@/components/ui/LoadingSkeleton';
 import { useWatchlist } from '@/context/WatchlistContext';
-import { getMovieById, getRelatedMovies } from '@/services/movieService';
+import { getMovieBundleById } from '@/services/movieService';
 import type { Movie } from '@/types/movie';
 
 interface MovieDetailPageProps {
@@ -33,14 +33,13 @@ export function MovieDetailPage({ onPlayTrailer }: MovieDetailPageProps) {
     setLoading(true);
     setError(null);
     try {
-      const found = await getMovieById(numericId);
-      if (!found) {
+      const bundle = await getMovieBundleById(numericId);
+      if (!bundle.movie) {
         setMovie(null);
         setError('This film could not be found in the current archive.');
       } else {
-        setMovie(found);
-        const similar = await getRelatedMovies(found, 4);
-        setRelated(similar);
+        setMovie(bundle.movie);
+        setRelated(bundle.related);
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to load film details.');
@@ -167,7 +166,7 @@ export function MovieDetailPage({ onPlayTrailer }: MovieDetailPageProps) {
 
                 <button
                   type="button"
-                  onClick={() => toggleWatchlist(movie.id)}
+                  onClick={() => toggleWatchlist(movie)}
                   className={`inline-flex items-center gap-2 rounded-full border px-6 py-3 text-xs font-semibold uppercase tracking-widest transition ${
                     saved
                       ? 'border-cinema-gold bg-cinema-gold/20 text-cinema-gold'
@@ -206,19 +205,21 @@ export function MovieDetailPage({ onPlayTrailer }: MovieDetailPageProps) {
         </div>
 
         <aside className="space-y-8">
-          <section className="rounded-2xl border border-white/10 bg-cinema-surface/60 p-6">
-            <h2 className="text-[11px] font-semibold uppercase tracking-editorial text-cinema-gold">
-              Principal Cast
-            </h2>
-            <ul className="mt-4 divide-y divide-white/10">
-              {movie.cast.map((person) => (
-                <li key={person.name} className="flex items-center justify-between py-2.5 text-sm">
-                  <span className="font-medium text-cinema-ivory">{person.name}</span>
-                  <span className="text-xs text-cinema-muted">{person.role}</span>
-                </li>
-              ))}
-            </ul>
-          </section>
+          {movie.cast.length > 0 && (
+            <section className="rounded-2xl border border-white/10 bg-cinema-surface/60 p-6">
+              <h2 className="text-[11px] font-semibold uppercase tracking-editorial text-cinema-gold">
+                Principal Cast
+              </h2>
+              <ul className="mt-4 divide-y divide-white/10">
+                {movie.cast.map((person) => (
+                  <li key={person.name} className="flex items-center justify-between gap-4 py-2.5 text-sm">
+                    <span className="font-medium text-cinema-ivory">{person.name}</span>
+                    <span className="truncate text-right text-xs text-cinema-muted">{person.role}</span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
 
           {movie.awards && movie.awards.length > 0 && (
             <section className="rounded-2xl border border-white/10 bg-cinema-surface/60 p-6">

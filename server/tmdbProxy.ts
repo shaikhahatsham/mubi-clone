@@ -1,0 +1,528 @@
+import type { CastMember, CuratedCollection, Genre, Movie, MovieQueryOptions } from '../src/types/movie';
+
+export interface TmdbCredentials {
+  apiKey?: string;
+  readAccessToken?: string;
+}
+
+interface TmdbGenreItem {
+  id: number;
+  name: string;
+}
+
+interface TmdbVideoItem {
+  key: string;
+  site: string;
+  type: string;
+  official?: boolean;
+}
+
+interface TmdbCastItem {
+  name: string;
+  character?: string;
+}
+
+interface TmdbCrewItem {
+  name: string;
+  job?: string;
+}
+
+interface TmdbRawMovie {
+  id: number;
+  title: string;
+  original_title?: string;
+  tagline?: string;
+  overview?: string;
+  release_date?: string;
+  runtime?: number | null;
+  vote_average?: number;
+  vote_count?: number;
+  poster_path?: string | null;
+  backdrop_path?: string | null;
+  genre_ids?: number[];
+  genres?: TmdbGenreItem[];
+  original_language?: string;
+  production_countries?: Array<{ name: string; iso_3166_1: string }>;
+  spoken_languages?: Array<{ english_name: string }>;
+  credits?: {
+    cast?: TmdbCastItem[];
+    crew?: TmdbCrewItem[];
+  };
+  videos?: {
+    results?: TmdbVideoItem[];
+  };
+  recommendations?: {
+    results?: TmdbRawMovie[];
+  };
+}
+
+interface TmdbListResponse {
+  results: TmdbRawMovie[];
+}
+
+const TMDB_BASE_URL = 'https://api.themoviedb.org/3';
+const TMDB_IMAGE_BASE = 'https://image.tmdb.org/t/p';
+
+const TMDB_ID_TO_GENRE: Record<number, Genre> = {
+  28: 'Action',
+  12: 'Adventure',
+  16: 'Animation',
+  35: 'Comedy',
+  80: 'Crime',
+  99: 'Documentary',
+  18: 'Drama',
+  14: 'Fantasy',
+  36: 'History',
+  27: 'Horror',
+  9648: 'Mystery',
+  10749: 'Romance',
+  878: 'Sci-Fi',
+  53: 'Thriller',
+};
+
+const GENRE_TO_TMDB_ID: Partial<Record<Genre, number>> = {
+  Action: 28,
+  Adventure: 12,
+  Animation: 16,
+  Comedy: 35,
+  Crime: 80,
+  Documentary: 99,
+  Drama: 18,
+  Fantasy: 14,
+  History: 36,
+  Horror: 27,
+  Mystery: 9648,
+  Romance: 10749,
+  'Sci-Fi': 878,
+  Thriller: 53,
+};
+
+const LANGUAGE_LABELS: Record<string, string> = {
+  en: 'English',
+  fr: 'French',
+  ko: 'Korean',
+  ja: 'Japanese',
+  zh: 'Chinese',
+  es: 'Spanish',
+  it: 'Italian',
+  de: 'German',
+  pt: 'Portuguese',
+  hi: 'Hindi',
+  sv: 'Swedish',
+  da: 'Danish',
+};
+
+export function hasTmdbCredentials(creds: TmdbCredentials): boolean {
+  return Boolean(creds.readAccessToken?.trim() || creds.apiKey?.trim());
+}
+
+function slugify(value: string): string {
+  return value
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/(^-|-$)/g, '');
+}
+
+function buildFallbackSvg(title: string, aspect: 'poster' | 'backdrop'): string {
+  const w = aspect === 'poster' ? 600 : 1280;
+  const h = aspect === 'poster' ? 900 : 720;
+  const safe = title.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}">
+    <defs>
+      <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stop-color="#17171d"/>
+        <stop offset="100%" stop-color="#070709"/>
+      </linearGradient>
+    </defs>
+    <rect width="${w}" height="${h}" fill="url(#g)"/>
+    <text x="50%" y="50%" text-anchor="middle" fill="#d4b475" font-family="Georgia, serif" font-size="32">${safe.slice(0, 26)}</text>
+  </svg>`;
+  return `data:image/svg+xml;charset=UTF-8,${encodeURIComponent(svg)}`;
+}
+
+function mapGenres(raw: TmdbRawMovie): Genre[] {
+  const mapped: Genre[] = [];
+  if (raw.genres) {
+    for (const item of raw.genres) {
+      const g = TMDB_ID_TO_GENRE[item.id];
+      if (g && !mapped.includes(g)) mapped.push(g);
+    }
+  } else if (raw.genre_ids) {
+    for (const id of raw.genre_ids) {
+      const g = TMDB_ID_TO_GENRE[id];
+      if (g && !mapped.includes(g)) mapped.push(g);
+    }
+  }
+  if (mapped.length === 0) {
+    mapped.push('Drama');
+  }
+  return mapped;
+}
+
+function pickYoutubeTrailerKey(videos?: TmdbVideoItem[]): string | undefined {
+  if (!videos || videos.length === 0) return undefined;
+  const youtube = videos.filter((v) => v.site === 'YouTube' && Boolean(v.key));
+  const preferred =
+    youtube.find((v) => v.type === 'Trailer' && v.official) ??
+    youtube.find((v) => v.type === 'Trailer') ??
+    youtube.find((v) => v.type === 'Teaser') ??
+    youtube[0];
+  return preferred?.key;
+}
+
+function mapTmdbMovie(
+  raw: TmdbRawMovie,
+  flags: { featured?: boolean; trending?: boolean; popular?: boolean } = {}
+): Movie {
+  const releaseDate = raw.release_date || '2024-01-01';
+  const releaseYear = Number.parseInt(releaseDate.slice(0, 4), 10) || 2024;
+  const director =
+    raw.credits?.crew?.find((member) => member.job === 'Director')?.name ??
+    'Featured Selection';
+
+  const cast: CastMember[] = (raw.credits?.cast ?? []).slice(0, 6).map((member) => ({
+    name: member.name,
+    role: member.character || 'Cast',
+  }));
+
+  const langCode = raw.original_language ?? 'en';
+  const language =
+    raw.spoken_languages?.[0]?.english_name ??
+    LANGUAGE_LABELS[langCode] ??
+    langCode.toUpperCase();
+
+  const country =
+    raw.production_countries?.[0]?.name ??
+    (langCode === 'en' ? 'International' : language);
+
+  return {
+    id: raw.id,
+    slug: slugify(raw.title || String(raw.id)),
+    title: raw.title,
+    originalTitle:
+      raw.original_title && raw.original_title !== raw.title ? raw.original_title : undefined,
+    tagline: raw.tagline?.trim() || 'Selected for the KINO discovery archive.',
+    overview:
+      raw.overview?.trim() ||
+      'Synopsis currently unavailable for this archival selection.',
+    director,
+    country,
+    language,
+    releaseDate,
+    releaseYear,
+    runtimeMinutes: raw.runtime ?? 112,
+    rating: Number((raw.vote_average ?? 7.5).toFixed(1)),
+    voteCount: raw.vote_count ?? 0,
+    genres: mapGenres(raw),
+    posterUrl: raw.poster_path
+      ? `${TMDB_IMAGE_BASE}/w500${raw.poster_path}`
+      : buildFallbackSvg(raw.title, 'poster'),
+    backdropUrl: raw.backdrop_path
+      ? `${TMDB_IMAGE_BASE}/w1280${raw.backdrop_path}`
+      : raw.poster_path
+        ? `${TMDB_IMAGE_BASE}/w1280${raw.poster_path}`
+        : buildFallbackSvg(raw.title, 'backdrop'),
+    trailerYoutubeId: pickYoutubeTrailerKey(raw.videos?.results),
+    featured: flags.featured,
+    trending: flags.trending,
+    popular: flags.popular,
+    cast,
+  };
+}
+
+async function tmdbFetch<T>(
+  path: string,
+  creds: TmdbCredentials,
+  query: Record<string, string> = {}
+): Promise<T> {
+  const url = new URL(`${TMDB_BASE_URL}${path}`);
+  for (const [key, value] of Object.entries(query)) {
+    if (value) url.searchParams.set(key, value);
+  }
+
+  const headers: Record<string, string> = {
+    Accept: 'application/json',
+  };
+
+  if (creds.readAccessToken?.trim()) {
+    headers.Authorization = `Bearer ${creds.readAccessToken.trim()}`;
+  } else if (creds.apiKey?.trim()) {
+    url.searchParams.set('api_key', creds.apiKey.trim());
+  } else {
+    throw new Error('TMDB credentials are not configured on the server.');
+  }
+
+  const response = await fetch(url.toString(), { headers });
+  if (!response.ok) {
+    throw new Error(`TMDB API returned HTTP ${response.status}`);
+  }
+  return (await response.json()) as T;
+}
+
+async function fetchMovieWithDetails(id: number, creds: TmdbCredentials): Promise<TmdbRawMovie> {
+  return tmdbFetch<TmdbRawMovie>(`/movie/${id}`, creds, {
+    language: 'en-US',
+    append_to_response: 'credits,videos,recommendations',
+  });
+}
+
+const COLLECTION_PRESETS: Array<{
+  id: string;
+  slug: string;
+  title: string;
+  subtitle: string;
+  curator: string;
+  description: string;
+  accentColor: string;
+  discoverParams: Record<string, string>;
+}> = [
+  {
+    id: 'col-world-laureates',
+    slug: 'world-cinema-laureates',
+    title: 'World Cinema Laureates',
+    subtitle: 'Curated Acclaim · International',
+    curator: 'KINO Editorial',
+    description:
+      'Critically acclaimed international features celebrated across global festivals.',
+    accentColor: '#d4b475',
+    discoverParams: {
+      sort_by: 'vote_average.desc',
+      'vote_count.gte': '500',
+      'vote_average.gte': '7.8',
+      with_genres: '18',
+    },
+  },
+  {
+    id: 'col-midnight-noir',
+    slug: 'midnight-noir-thrillers',
+    title: 'Midnight Shadows & Neo-Noir',
+    subtitle: 'Mystery · Crime · Thriller',
+    curator: 'Guest Programmer',
+    description:
+      'Atmospheric mysteries, moral labyrinths, and razor-sharp suspense cinema.',
+    accentColor: '#5ca4a9',
+    discoverParams: {
+      sort_by: 'popularity.desc',
+      'vote_count.gte': '350',
+      'vote_average.gte': '7.2',
+      with_genres: '9648,53',
+    },
+  },
+  {
+    id: 'col-speculative-futures',
+    slug: 'architectures-of-tomorrow',
+    title: 'Architectures of Tomorrow',
+    subtitle: 'Speculative · Sci-Fi',
+    curator: 'KINO Editorial',
+    description:
+      'Visionary science fiction and expansive worlds built on atmosphere and ideas.',
+    accentColor: '#e88b3a',
+    discoverParams: {
+      sort_by: 'vote_average.desc',
+      'vote_count.gte': '800',
+      'vote_average.gte': '7.3',
+      with_genres: '878',
+    },
+  },
+  {
+    id: 'col-animated-visions',
+    slug: 'handcrafted-animation',
+    title: 'Handcrafted Visions & Animation',
+    subtitle: 'Animation · Fantasy',
+    curator: 'Festival Desk',
+    description:
+      'Luminous animated storytelling for attentive audiences of every generation.',
+    accentColor: '#6ba4ff',
+    discoverParams: {
+      sort_by: 'vote_average.desc',
+      'vote_count.gte': '600',
+      'vote_average.gte': '7.6',
+      with_genres: '16',
+    },
+  },
+];
+
+export async function getTmdbHomepageData(creds: TmdbCredentials): Promise<{
+  source: 'tmdb';
+  heroMovies: Movie[];
+  spotlightMovie: Movie;
+  trendingMovies: Movie[];
+  popularMovies: Movie[];
+  collections: CuratedCollection[];
+}> {
+  const [trendingRes, popularRes, topRatedRes] = await Promise.all([
+    tmdbFetch<TmdbListResponse>('/trending/movie/week', creds, { language: 'en-US' }),
+    tmdbFetch<TmdbListResponse>('/movie/popular', creds, { language: 'en-US', page: '1' }),
+    tmdbFetch<TmdbListResponse>('/movie/top_rated', creds, { language: 'en-US', page: '1' }),
+  ]);
+
+  // Enrich top 4 hero/spotlight candidates with credits & YouTube trailer keys
+  const heroCandidates = trendingRes.results.slice(0, 4);
+  const enrichedHeroRaw = await Promise.all(
+    heroCandidates.map((item) =>
+      fetchMovieWithDetails(item.id, creds).catch(() => item)
+    )
+  );
+
+  const heroMovies = enrichedHeroRaw.map((raw) =>
+    mapTmdbMovie(raw, { featured: true, trending: true })
+  );
+
+  const spotlightRaw = topRatedRes.results.find(
+    (candidate) => !heroCandidates.some((h) => h.id === candidate.id)
+  ) ?? topRatedRes.results[0];
+
+  const enrichedSpotlightRaw = spotlightRaw
+    ? await fetchMovieWithDetails(spotlightRaw.id, creds).catch(() => spotlightRaw)
+    : enrichedHeroRaw[0];
+
+  const spotlightMovie = mapTmdbMovie(enrichedSpotlightRaw, { featured: true });
+  spotlightMovie.curatedNote =
+    spotlightMovie.tagline && spotlightMovie.tagline !== 'Selected for the KINO discovery archive.'
+      ? spotlightMovie.tagline
+      : 'Featured from the international critical canon — selected for craft, atmosphere, and enduring resonance.';
+
+  const trendingMovies = trendingRes.results
+    .slice(0, 10)
+    .map((raw) => mapTmdbMovie(raw, { trending: true }));
+
+  const popularMovies = popularRes.results
+    .slice(0, 10)
+    .map((raw) => mapTmdbMovie(raw, { popular: true }));
+
+  // Pick representative covers from fetched lists for collections
+  const collections: CuratedCollection[] = COLLECTION_PRESETS.map((preset, idx) => {
+    const coverSource =
+      topRatedRes.results[idx] ?? trendingRes.results[idx] ?? popularRes.results[idx];
+    const coverUrl = coverSource?.backdrop_path
+      ? `${TMDB_IMAGE_BASE}/w1280${coverSource.backdrop_path}`
+      : spotlightMovie.backdropUrl;
+
+    return {
+      id: preset.id,
+      slug: preset.slug,
+      title: preset.title,
+      subtitle: preset.subtitle,
+      curator: preset.curator,
+      description: preset.description,
+      accentColor: preset.accentColor,
+      coverUrl,
+      movieIds: [],
+    };
+  });
+
+  return {
+    source: 'tmdb',
+    heroMovies,
+    spotlightMovie,
+    trendingMovies,
+    popularMovies,
+    collections,
+  };
+}
+
+export async function getTmdbMoviesList(
+  creds: TmdbCredentials,
+  options: MovieQueryOptions & { collectionId?: string }
+): Promise<{ source: 'tmdb'; movies: Movie[]; collection?: CuratedCollection }> {
+  if (options.collectionId) {
+    const preset = COLLECTION_PRESETS.find((p) => p.id === options.collectionId);
+    if (preset) {
+      const res = await tmdbFetch<TmdbListResponse>('/discover/movie', creds, {
+        language: 'en-US',
+        include_adult: 'false',
+        page: '1',
+        ...preset.discoverParams,
+      });
+      let movies = res.results.map((raw) => mapTmdbMovie(raw));
+      if (options.search?.trim()) {
+        const q = options.search.trim().toLowerCase();
+        movies = movies.filter((m) => m.title.toLowerCase().includes(q));
+      }
+      if (options.genre && options.genre !== 'All') {
+        movies = movies.filter((m) => m.genres.includes(options.genre as Genre));
+      }
+      return {
+        source: 'tmdb',
+        movies,
+        collection: {
+          id: preset.id,
+          slug: preset.slug,
+          title: preset.title,
+          subtitle: preset.subtitle,
+          curator: preset.curator,
+          description: preset.description,
+          accentColor: preset.accentColor,
+          coverUrl: movies[0]?.backdropUrl ?? '',
+          movieIds: movies.map((m) => m.id),
+        },
+      };
+    }
+  }
+
+  let rawMovies: TmdbRawMovie[] = [];
+
+  if (options.search && options.search.trim().length > 0) {
+    const res = await tmdbFetch<TmdbListResponse>('/search/movie', creds, {
+      query: options.search.trim(),
+      language: 'en-US',
+      include_adult: 'false',
+      page: '1',
+    });
+    rawMovies = res.results;
+
+    if (options.genre && options.genre !== 'All') {
+      const targetGenre = options.genre;
+      rawMovies = rawMovies.filter((raw) =>
+        mapGenres(raw).includes(targetGenre)
+      );
+    }
+  } else {
+    const sortMap: Record<NonNullable<MovieQueryOptions['sortBy']>, string> = {
+      featured: 'popularity.desc',
+      rating: 'vote_average.desc',
+      year: 'primary_release_date.desc',
+      title: 'original_title.asc',
+    };
+
+    const params: Record<string, string> = {
+      language: 'en-US',
+      include_adult: 'false',
+      page: '1',
+      sort_by: sortMap[options.sortBy ?? 'featured'],
+      'vote_count.gte': options.sortBy === 'rating' ? '400' : '80',
+    };
+
+    if (options.genre && options.genre !== 'All') {
+      if (options.genre === 'Arthouse') {
+        params.with_genres = '18';
+        params['vote_average.gte'] = '7.6';
+        params['vote_count.gte'] = '300';
+      } else {
+        const genreId = GENRE_TO_TMDB_ID[options.genre];
+        if (genreId) {
+          params.with_genres = String(genreId);
+        }
+      }
+    }
+
+    const res = await tmdbFetch<TmdbListResponse>('/discover/movie', creds, params);
+    rawMovies = res.results;
+  }
+
+  const movies = rawMovies.map((raw) => mapTmdbMovie(raw));
+  return { source: 'tmdb', movies };
+}
+
+export async function getTmdbMovieDetail(
+  creds: TmdbCredentials,
+  id: number
+): Promise<{ source: 'tmdb'; movie: Movie; related: Movie[] }> {
+  const raw = await fetchMovieWithDetails(id, creds);
+  const movie = mapTmdbMovie(raw, { featured: true });
+  const related = (raw.recommendations?.results ?? [])
+    .slice(0, 4)
+    .map((item) => mapTmdbMovie(item));
+
+  return { source: 'tmdb', movie, related };
+}

@@ -1,41 +1,98 @@
 import { CURATED_COLLECTIONS, MOCK_MOVIES } from '@/data/mockMovies';
 import type { CuratedCollection, Genre, Movie, MovieQueryOptions } from '@/types/movie';
 
-const API_PROXY_URL = import.meta.env.VITE_API_PROXY_URL?.trim() ?? '';
-const USE_MOCK_DATA = import.meta.env.VITE_USE_MOCK_DATA !== 'false' || API_PROXY_URL.length === 0;
+const API_BASE = import.meta.env.VITE_API_PROXY_URL?.trim() || '/api/tmdb';
+const FORCE_MOCK = import.meta.env.VITE_USE_MOCK_DATA === 'true';
 
-function simulateLatency(ms = 180): Promise<void> {
+let proxyAvailable: boolean | null = FORCE_MOCK ? false : null;
+
+function simulateLatency(ms = 140): Promise<void> {
   return new Promise((resolve) => {
     window.setTimeout(resolve, ms);
   });
 }
 
 async function fetchFromProxy<T>(path: string): Promise<T> {
-  const response = await fetch(`${API_PROXY_URL}${path}`, {
+  const response = await fetch(`${API_BASE}${path}`, {
     headers: { Accept: 'application/json' },
   });
+
+  if (response.status === 503) {
+    proxyAvailable = false;
+    throw new Error('TMDB_NOT_CONFIGURED');
+  }
+
   if (!response.ok) {
     throw new Error(`Movie service responded with status ${response.status}`);
   }
+
+  proxyAvailable = true;
   return (await response.json()) as T;
 }
 
-export async function getAllMovies(options: MovieQueryOptions = {}): Promise<Movie[]> {
-  if (!USE_MOCK_DATA) {
+export async function getDataSourceStatus(): Promise<'tmdb' | 'mock'> {
+  if (FORCE_MOCK) return 'mock';
+  try {
+    const res = await fetch(`${API_BASE}/health`, { headers: { Accept: 'application/json' } });
+    if (!res.ok) return 'mock';
+    const data = (await res.json()) as { tmdbConfigured?: boolean };
+    return data.tmdbConfigured ? 'tmdb' : 'mock';
+  } catch {
+    return 'mock';
+  }
+}
+
+export interface DiscoverResult {
+  movies: Movie[];
+  collection: CuratedCollection | null;
+  source: 'tmdb' | 'mock';
+}
+
+export async function getAllMovies(
+  options: MovieQueryOptions & { collectionId?: string | null } = {}
+): Promise<Movie[]> {
+  const result = await discoverMovies(options);
+  return result.movies;
+}
+
+export async function discoverMovies(
+  options: MovieQueryOptions & { collectionId?: string | null } = {}
+): Promise<DiscoverResult> {
+  if (proxyAvailable !== false) {
     try {
       const params = new URLSearchParams();
       if (options.genre && options.genre !== 'All') params.set('genre', options.genre);
       if (options.search) params.set('q', options.search);
       if (options.sortBy) params.set('sort', options.sortBy);
-      return await fetchFromProxy<Movie[]>(`/movies?${params.toString()}`);
+      if (options.collectionId) params.set('collection', options.collectionId);
+
+      const data = await fetchFromProxy<{
+        source: 'tmdb';
+        movies: Movie[];
+        collection?: CuratedCollection;
+      }>(`/movies?${params.toString()}`);
+
+      return {
+        movies: data.movies,
+        collection: data.collection ?? null,
+        source: 'tmdb',
+      };
     } catch {
-      // Fall back to curated mock catalog if proxy is unreachable
+      // Fall back gracefully to curated mock archive
     }
   }
 
-  await simulateLatency(160);
+  await simulateLatency(130);
 
+  let collection: CuratedCollection | null = null;
   let results = [...MOCK_MOVIES];
+
+  if (options.collectionId) {
+    collection = CURATED_COLLECTIONS.find((c) => c.id === options.collectionId) ?? null;
+    if (collection) {
+      results = getMoviesByIds(collection.movieIds);
+    }
+  }
 
   if (options.genre && options.genre !== 'All') {
     const selectedGenre = options.genre;
@@ -67,45 +124,66 @@ export async function getAllMovies(options: MovieQueryOptions = {}): Promise<Mov
       break;
     case 'featured':
     default:
-      results.sort((a, b) => Number(Boolean(b.featured)) - Number(Boolean(a.featured)) || b.rating - a.rating);
+      results.sort(
+        (a, b) => Number(Boolean(b.featured)) - Number(Boolean(a.featured)) || b.rating - a.rating
+      );
       break;
   }
 
-  return results;
+  return { movies: results, collection, source: 'mock' };
 }
 
-export async function getMovieById(id: number): Promise<Movie | null> {
-  if (!USE_MOCK_DATA) {
+export async function getMovieBundleById(id: number): Promise<{
+  movie: Movie | null;
+  related: Movie[];
+  source: 'tmdb' | 'mock';
+}> {
+  if (proxyAvailable !== false) {
     try {
-      return await fetchFromProxy<Movie>(`/movies/${id}`);
+      const data = await fetchFromProxy<{
+        source: 'tmdb';
+        movie: Movie;
+        related: Movie[];
+      }>(`/movie?id=${id}`);
+      return {
+        movie: data.movie,
+        related: data.related,
+        source: 'tmdb',
+      };
     } catch {
-      // Fall back to local mock catalog
+      // Fall back to mock catalog
     }
   }
 
-  await simulateLatency(140);
-  return MOCK_MOVIES.find((movie) => movie.id === id) ?? null;
+  await simulateLatency(120);
+  const movie = MOCK_MOVIES.find((item) => item.id === id) ?? null;
+  const related = movie
+    ? MOCK_MOVIES.filter(
+        (candidate) =>
+          candidate.id !== movie.id &&
+          candidate.genres.some((genre) => movie.genres.includes(genre))
+      )
+        .sort((a, b) => b.rating - a.rating)
+        .slice(0, 4)
+    : [];
+
+  return { movie, related, source: 'mock' };
 }
 
-export async function getRelatedMovies(movie: Movie, limit = 4): Promise<Movie[]> {
-  await simulateLatency(100);
-  return MOCK_MOVIES.filter(
-    (candidate) =>
-      candidate.id !== movie.id &&
-      candidate.genres.some((genre) => movie.genres.includes(genre))
-  )
-    .sort((a, b) => b.rating - a.rating)
-    .slice(0, limit);
+export async function getMovieById(id: number): Promise<Movie | null> {
+  const bundle = await getMovieBundleById(id);
+  return bundle.movie;
 }
 
 export async function getHomepageCatalog(): Promise<{
+  source: 'tmdb' | 'mock';
   heroMovies: Movie[];
   spotlightMovie: Movie;
   trendingMovies: Movie[];
   popularMovies: Movie[];
   collections: CuratedCollection[];
 }> {
-  if (!USE_MOCK_DATA) {
+  if (proxyAvailable !== false) {
     try {
       return await fetchFromProxy('/homepage');
     } catch {
@@ -113,7 +191,7 @@ export async function getHomepageCatalog(): Promise<{
     }
   }
 
-  await simulateLatency(180);
+  await simulateLatency(150);
 
   const heroMovies = MOCK_MOVIES.filter((m) => m.featured);
   const spotlightMovie = heroMovies[1] ?? MOCK_MOVIES[0];
@@ -121,6 +199,7 @@ export async function getHomepageCatalog(): Promise<{
   const popularMovies = MOCK_MOVIES.filter((m) => m.popular);
 
   return {
+    source: 'mock',
     heroMovies,
     spotlightMovie,
     trendingMovies,
@@ -130,13 +209,22 @@ export async function getHomepageCatalog(): Promise<{
 }
 
 export function getAllGenres(): Genre[] {
-  const genreSet = new Set<Genre>();
-  for (const movie of MOCK_MOVIES) {
-    for (const genre of movie.genres) {
-      genreSet.add(genre);
-    }
-  }
-  return Array.from(genreSet).sort((a, b) => a.localeCompare(b));
+  return [
+    'Action',
+    'Animation',
+    'Arthouse',
+    'Comedy',
+    'Crime',
+    'Documentary',
+    'Drama',
+    'Fantasy',
+    'History',
+    'Horror',
+    'Mystery',
+    'Romance',
+    'Sci-Fi',
+    'Thriller',
+  ];
 }
 
 export function getMoviesByIds(ids: number[]): Movie[] {

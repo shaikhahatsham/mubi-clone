@@ -1,5 +1,6 @@
-import { ExternalLink, Film, X } from 'lucide-react';
-import { useEffect } from 'react';
+import { ExternalLink, Film, Loader2, X } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { getMovieById } from '@/services/movieService';
 import type { Movie } from '@/types/movie';
 
 interface TrailerModalProps {
@@ -8,6 +9,36 @@ interface TrailerModalProps {
 }
 
 export function TrailerModal({ movie, onClose }: TrailerModalProps) {
+  const [resolvedMovie, setResolvedMovie] = useState<Movie | null>(movie);
+  const [loadingTrailer, setLoadingTrailer] = useState(false);
+
+  useEffect(() => {
+    setResolvedMovie(movie);
+    if (!movie || movie.trailerYoutubeId) {
+      setLoadingTrailer(false);
+      return;
+    }
+
+    let cancelled = false;
+    setLoadingTrailer(true);
+
+    getMovieById(movie.id)
+      .then((detailed) => {
+        if (!cancelled && detailed) {
+          setResolvedMovie(detailed);
+        }
+      })
+      .finally(() => {
+        if (!cancelled) {
+          setLoadingTrailer(false);
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [movie]);
+
   useEffect(() => {
     if (!movie) return;
 
@@ -29,14 +60,15 @@ export function TrailerModal({ movie, onClose }: TrailerModalProps) {
 
   if (!movie) return null;
 
-  const youtubeId = movie.trailerYoutubeId;
+  const activeMovie = resolvedMovie ?? movie;
+  const youtubeId = activeMovie.trailerYoutubeId;
   const embedUrl = youtubeId
     ? `https://www.youtube-nocookie.com/embed/${youtubeId}?autoplay=1&rel=0&modestbranding=1`
     : null;
   const watchUrl = youtubeId
     ? `https://www.youtube.com/watch?v=${youtubeId}`
     : `https://www.youtube.com/results?search_query=${encodeURIComponent(
-        `${movie.title} ${movie.releaseYear} official trailer`
+        `${activeMovie.title} ${activeMovie.releaseYear} official trailer`
       )}`;
 
   return (
@@ -54,13 +86,13 @@ export function TrailerModal({ movie, onClose }: TrailerModalProps) {
         <div className="flex items-center justify-between border-b border-white/10 px-5 py-4 sm:px-6">
           <div className="min-w-0 pr-4">
             <p className="text-[11px] font-medium uppercase tracking-editorial text-cinema-gold">
-              Official Trailer · {movie.releaseYear}
+              Official Trailer · {activeMovie.releaseYear}
             </p>
             <h2
               id="trailer-modal-title"
               className="truncate font-serif text-xl font-semibold text-cinema-ivory sm:text-2xl"
             >
-              {movie.title}
+              {activeMovie.title}
             </h2>
           </div>
           <div className="flex items-center gap-2">
@@ -85,10 +117,15 @@ export function TrailerModal({ movie, onClose }: TrailerModalProps) {
         </div>
 
         <div className="relative aspect-video w-full bg-black">
-          {embedUrl ? (
+          {loadingTrailer ? (
+            <div className="flex h-full flex-col items-center justify-center gap-3 text-cinema-muted">
+              <Loader2 className="h-8 w-8 animate-spin text-cinema-gold" />
+              <span className="text-xs uppercase tracking-widest">Loading official trailer...</span>
+            </div>
+          ) : embedUrl ? (
             <iframe
               src={embedUrl}
-              title={`${movie.title} trailer`}
+              title={`${activeMovie.title} trailer`}
               className="h-full w-full border-0"
               allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
               allowFullScreen
@@ -117,8 +154,8 @@ export function TrailerModal({ movie, onClose }: TrailerModalProps) {
 
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/10 bg-cinema-black/60 px-5 py-3.5 text-xs text-cinema-muted sm:px-6">
           <span>
-            Directed by <strong className="font-medium text-cinema-ivory">{movie.director}</strong> ·{' '}
-            {movie.country} · {movie.runtimeMinutes} min
+            Directed by <strong className="font-medium text-cinema-ivory">{activeMovie.director}</strong> ·{' '}
+            {activeMovie.country} · {activeMovie.runtimeMinutes} min
           </span>
           <a
             href={watchUrl}

@@ -4,9 +4,8 @@ import { useSearchParams } from 'react-router-dom';
 import { MovieCard } from '@/components/movie/MovieCard';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { LoadingSkeleton } from '@/components/ui/LoadingSkeleton';
-import { CURATED_COLLECTIONS } from '@/data/mockMovies';
-import { getAllGenres, getAllMovies, getMoviesByIds } from '@/services/movieService';
-import type { Genre, Movie, MovieQueryOptions } from '@/types/movie';
+import { discoverMovies, getAllGenres } from '@/services/movieService';
+import type { CuratedCollection, Genre, Movie, MovieQueryOptions } from '@/types/movie';
 
 interface DiscoverPageProps {
   onPlayTrailer: (movie: Movie) => void;
@@ -23,17 +22,13 @@ export function DiscoverPage({ onPlayTrailer }: DiscoverPageProps) {
   const [searchQuery, setSearchQuery] = useState(initialQuery);
   const [sortBy, setSortBy] = useState<NonNullable<MovieQueryOptions['sortBy']>>(initialSort);
   const [movies, setMovies] = useState<Movie[]>([]);
+  const [activeCollection, setActiveCollection] = useState<CuratedCollection | null>(null);
+  const [dataSource, setDataSource] = useState<'tmdb' | 'mock'>('mock');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   const genres = useMemo(() => ['All' as const, ...getAllGenres()], []);
 
-  const activeCollection = useMemo(
-    () => CURATED_COLLECTIONS.find((c) => c.id === activeCollectionId) ?? null,
-    [activeCollectionId]
-  );
-
-  // Sync URL query params into local state when navigating from links/footer/hero
   useEffect(() => {
     setSelectedGenre((searchParams.get('genre') as Genre | null) ?? 'All');
     setSearchQuery(searchParams.get('q') ?? '');
@@ -44,39 +39,26 @@ export function DiscoverPage({ onPlayTrailer }: DiscoverPageProps) {
     setLoading(true);
     setError(null);
     try {
-      if (activeCollection) {
-        let collectionFilms = getMoviesByIds(activeCollection.movieIds);
-        if (selectedGenre !== 'All') {
-          collectionFilms = collectionFilms.filter((m) => m.genres.includes(selectedGenre));
-        }
-        if (searchQuery.trim()) {
-          const q = searchQuery.trim().toLowerCase();
-          collectionFilms = collectionFilms.filter(
-            (m) =>
-              m.title.toLowerCase().includes(q) ||
-              m.director.toLowerCase().includes(q)
-          );
-        }
-        setMovies(collectionFilms);
-      } else {
-        const fetched = await getAllMovies({
-          genre: selectedGenre,
-          search: searchQuery,
-          sortBy,
-        });
-        setMovies(fetched);
-      }
+      const result = await discoverMovies({
+        genre: selectedGenre,
+        search: searchQuery,
+        sortBy,
+        collectionId: activeCollectionId,
+      });
+      setMovies(result.movies);
+      setActiveCollection(result.collection);
+      setDataSource(result.source);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to load catalogue.');
     } finally {
       setLoading(false);
     }
-  }, [activeCollection, selectedGenre, searchQuery, sortBy]);
+  }, [activeCollectionId, selectedGenre, searchQuery, sortBy]);
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
       void loadMovies();
-    }, 100);
+    }, 180);
     return () => window.clearTimeout(timer);
   }, [loadMovies]);
 
@@ -98,9 +80,14 @@ export function DiscoverPage({ onPlayTrailer }: DiscoverPageProps) {
     <div className="mx-auto max-w-7xl px-6 pt-28 pb-16 sm:px-10">
       {/* Header */}
       <div className="border-b border-white/10 pb-8">
-        <p className="text-[11px] font-semibold uppercase tracking-editorial text-cinema-gold">
-          {activeCollection ? `Curated Programme · ${activeCollection.curator}` : 'Complete Catalogue'}
-        </p>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p className="text-[11px] font-semibold uppercase tracking-editorial text-cinema-gold">
+            {activeCollection ? `Curated Programme · ${activeCollection.curator}` : 'Complete Catalogue'}
+          </p>
+          <span className="rounded-full border border-white/10 bg-white/5 px-3 py-1 font-mono text-[10px] uppercase tracking-wider text-cinema-muted">
+            {dataSource === 'tmdb' ? 'Live TMDB Catalog' : 'Curated Mock Archive'}
+          </span>
+        </div>
         <div className="mt-2 flex flex-col justify-between gap-4 md:flex-row md:items-end">
           <div>
             <h1 className="font-serif text-4xl font-semibold text-cinema-ivory sm:text-5xl">
@@ -109,7 +96,7 @@ export function DiscoverPage({ onPlayTrailer }: DiscoverPageProps) {
             <p className="mt-2 max-w-2xl text-sm text-cinema-muted">
               {activeCollection
                 ? activeCollection.description
-                : 'Filter our curated library by genre, search by filmmaker or country, and preview trailers directly.'}
+                : 'Filter our curated library by genre, search by title or filmmaker, and preview official trailers.'}
             </p>
           </div>
 
@@ -128,7 +115,7 @@ export function DiscoverPage({ onPlayTrailer }: DiscoverPageProps) {
 
       {/* Controls: Search + Sort */}
       <div className="mt-8 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-        <div className="relative flex-1 max-w-xl">
+        <div className="relative max-w-xl flex-1">
           <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-cinema-muted" />
           <input
             type="search"

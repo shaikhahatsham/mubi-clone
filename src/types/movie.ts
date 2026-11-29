@@ -8,7 +8,12 @@ export type Genre =
   | 'Documentary'
   | 'Crime'
   | 'Animation'
-  | 'Horror';
+  | 'Horror'
+  | 'Action'
+  | 'Adventure'
+  | 'Comedy'
+  | 'Fantasy'
+  | 'History';
 
 export interface CastMember {
   name: string;

@@ -1,7 +1,9 @@
 import { Bookmark, Check, Play, Star } from 'lucide-react';
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useWatchlist } from '@/context/WatchlistContext';
 import type { Movie } from '@/types/movie';
+import { createPosterDataUrl } from '@/utils/cinemaArt';
 
 interface MovieCardProps {
   movie: Movie;
@@ -10,16 +12,28 @@ interface MovieCardProps {
 
 export function MovieCard({ movie, onPlayTrailer }: MovieCardProps) {
   const { isInWatchlist, toggleWatchlist } = useWatchlist();
+  const [imgFailed, setImgFailed] = useState(false);
   const saved = isInWatchlist(movie.id);
+
+  const posterSrc = imgFailed
+    ? createPosterDataUrl({
+        title: movie.title,
+        subtitle: movie.director,
+        palette: ['#182b3a', '#101014', '#d4b475'],
+        motif: 'aperture',
+        year: movie.releaseYear,
+      })
+    : movie.posterUrl;
 
   return (
     <article className="group relative flex flex-col">
       <div className="relative aspect-[2/3] w-full overflow-hidden rounded-lg border border-white/10 bg-cinema-surface shadow-poster transition-all duration-500 group-hover:-translate-y-1 group-hover:border-cinema-gold/45 group-hover:shadow-glow">
         <Link to={`/movie/${movie.id}`} className="block h-full w-full">
           <img
-            src={movie.posterUrl}
+            src={posterSrc}
             alt={`${movie.title} poster`}
             loading="lazy"
+            onError={() => setImgFailed(true)}
             className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
           />
           <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/85 via-black/15 to-transparent opacity-80 transition-opacity duration-300 group-hover:opacity-95" />
@@ -37,7 +51,7 @@ export function MovieCard({ movie, onPlayTrailer }: MovieCardProps) {
             onClick={(e) => {
               e.preventDefault();
               e.stopPropagation();
-              toggleWatchlist(movie.id);
+              toggleWatchlist(movie);
             }}
             aria-label={saved ? `Remove ${movie.title} from watchlist` : `Add ${movie.title} to watchlist`}
             className={`pointer-events-auto flex h-8 w-8 items-center justify-center rounded-full border backdrop-blur-md transition ${
@@ -58,7 +72,7 @@ export function MovieCard({ movie, onPlayTrailer }: MovieCardProps) {
           >
             Details
           </Link>
-          {onPlayTrailer && movie.trailerYoutubeId && (
+          {onPlayTrailer && (
             <button
               type="button"
               onClick={(e) => {

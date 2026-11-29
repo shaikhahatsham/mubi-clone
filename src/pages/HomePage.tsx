@@ -14,6 +14,7 @@ interface HomePageProps {
 }
 
 interface HomeData {
+  source: 'tmdb' | 'mock';
   heroMovies: Movie[];
   spotlightMovie: Movie;
   trendingMovies: Movie[];
@@ -89,10 +90,10 @@ export function HomePage({ onPlayTrailer }: HomePageProps) {
 
       {/* Curated Collections */}
       <section className="mx-auto max-w-7xl px-6 py-12 sm:px-10">
-        <div className="mb-7 flex items-end justify-between gap-4 border-b border-white/10 pb-4">
+        <div className="mb-7 flex flex-wrap items-end justify-between gap-4 border-b border-white/10 pb-4">
           <div>
             <p className="text-[11px] font-semibold uppercase tracking-editorial text-cinema-gold">
-              Programme Notes
+              Programme Notes · {data.source === 'tmdb' ? 'Live TMDB Feed' : 'Curated Archive'}
             </p>
             <h2 className="mt-1 font-serif text-3xl font-semibold text-cinema-ivory sm:text-4xl">
               Curated Collections
