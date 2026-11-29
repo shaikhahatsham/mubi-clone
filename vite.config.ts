@@ -7,7 +7,7 @@ import {
   getTmdbMovieDetail,
   getTmdbMoviesList,
   hasTmdbCredentials,
-} from './server/tmdbProxy';
+} from './api/_tmdbProxy.js';
 import type { Genre, MovieQueryOptions } from './src/types/movie';
 
 function sendJson(res: ServerResponse, status: number, body: unknown): void {

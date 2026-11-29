@@ -1,4 +1,4 @@
-import type { CastMember, CuratedCollection, Genre, Movie, MovieQueryOptions } from '../src/types/movie';
+import type { CastMember, CuratedCollection, Genre, Movie, MovieQueryOptions } from '../src/types/movie.js';
 
 export interface TmdbCredentials {
   apiKey?: string;
@@ -111,6 +111,14 @@ const LANGUAGE_LABELS: Record<string, string> = {
   sv: 'Swedish',
   da: 'Danish',
 };
+
+export function getServerTmdbCredentials(): TmdbCredentials {
+  const proc = (globalThis as { process?: { env?: Record<string, string | undefined> } }).process;
+  return {
+    apiKey: proc?.env?.TMDB_API_KEY,
+    readAccessToken: proc?.env?.TMDB_READ_ACCESS_TOKEN,
+  };
+}
 
 export function hasTmdbCredentials(creds: TmdbCredentials): boolean {
   return Boolean(creds.readAccessToken?.trim() || creds.apiKey?.trim());

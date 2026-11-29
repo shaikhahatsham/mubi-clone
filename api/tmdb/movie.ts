@@ -1,10 +1,7 @@
-import { getTmdbMovieDetail, hasTmdbCredentials } from '../../server/tmdbProxy';
+import { getServerTmdbCredentials, getTmdbMovieDetail, hasTmdbCredentials } from '../_tmdbProxy.js';
 
 export async function GET(request: Request): Promise<Response> {
-  const creds = {
-    apiKey: process.env.TMDB_API_KEY,
-    readAccessToken: process.env.TMDB_READ_ACCESS_TOKEN,
-  };
+  const creds = getServerTmdbCredentials();
 
   if (!hasTmdbCredentials(creds)) {
     return Response.json(
