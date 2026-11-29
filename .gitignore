@@ -6,6 +6,7 @@ node_modules/
 # Build & TypeScript cache
 dist/
 dist-ssr/
+.vercel/
 *.tsbuildinfo
 *.local
 
