@@ -97,12 +97,26 @@ const GENRE_TO_TMDB_ID: Partial<Record<Genre, number>> = {
   Thriller: 53,
 };
 
+const LANGUAGE_TO_CODE: Record<string, string> = {
+  english: 'en',
+  hindi: 'hi',
+  french: 'fr',
+  korean: 'ko',
+  japanese: 'ja',
+  spanish: 'es',
+  italian: 'it',
+  german: 'de',
+  chinese: 'zh',
+  cantonese: 'cn',
+};
+
 const LANGUAGE_LABELS: Record<string, string> = {
   en: 'English',
   fr: 'French',
   ko: 'Korean',
   ja: 'Japanese',
   zh: 'Chinese',
+  cn: 'Cantonese',
   es: 'Spanish',
   it: 'Italian',
   de: 'German',
@@ -356,6 +370,7 @@ export async function getTmdbHomepageData(creds: TmdbCredentials): Promise<{
   spotlightMovie: Movie;
   trendingMovies: Movie[];
   popularMovies: Movie[];
+  catalogPool: Movie[];
   collections: CuratedCollection[];
 }> {
   const [trendingRes, popularRes, topRatedRes] = await Promise.all([
@@ -419,19 +434,33 @@ export async function getTmdbHomepageData(creds: TmdbCredentials): Promise<{
     };
   });
 
+  // Deduplicate all fetched TMDB titles into a rich recommendation candidate pool
+  const poolMap = new Map<number, Movie>();
+  for (const m of heroMovies) poolMap.set(m.id, m);
+  for (const raw of topRatedRes.results) {
+    if (!poolMap.has(raw.id)) poolMap.set(raw.id, mapTmdbMovie(raw));
+  }
+  for (const m of trendingMovies) {
+    if (!poolMap.has(m.id)) poolMap.set(m.id, m);
+  }
+  for (const m of popularMovies) {
+    if (!poolMap.has(m.id)) poolMap.set(m.id, m);
+  }
+
   return {
     source: 'tmdb',
     heroMovies,
     spotlightMovie,
     trendingMovies,
     popularMovies,
+    catalogPool: Array.from(poolMap.values()),
     collections,
   };
 }
 
 export async function getTmdbMoviesList(
   creds: TmdbCredentials,
-  options: MovieQueryOptions & { collectionId?: string }
+  options: MovieQueryOptions & { collectionId?: string; language?: string }
 ): Promise<{ source: 'tmdb'; movies: Movie[]; collection?: CuratedCollection }> {
   if (options.collectionId) {
     const preset = COLLECTION_PRESETS.find((p) => p.id === options.collectionId);
@@ -511,6 +540,14 @@ export async function getTmdbMoviesList(
         if (genreId) {
           params.with_genres = String(genreId);
         }
+      }
+    }
+
+    if (options.language) {
+      const langCode = LANGUAGE_TO_CODE[options.language.toLowerCase()];
+      if (langCode) {
+        params.with_original_language = langCode;
+        params['vote_count.gte'] = '30';
       }
     }
 

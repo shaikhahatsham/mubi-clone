@@ -61,11 +61,13 @@ function tmdbLocalProxyPlugin(): Plugin {
             const sortBy =
               (parsedUrl.searchParams.get('sort') as MovieQueryOptions['sortBy'] | null) ?? 'featured';
             const collectionId = parsedUrl.searchParams.get('collection') ?? undefined;
+            const language = parsedUrl.searchParams.get('lang') ?? undefined;
             const data = await getTmdbMoviesList(creds, {
               genre,
               search,
               sortBy,
               collectionId,
+              language,
             });
             sendJson(res, 200, data);
             return;

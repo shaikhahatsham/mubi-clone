@@ -49,14 +49,14 @@ export interface DiscoverResult {
 }
 
 export async function getAllMovies(
-  options: MovieQueryOptions & { collectionId?: string | null } = {}
+  options: MovieQueryOptions & { collectionId?: string | null; language?: string | null } = {}
 ): Promise<Movie[]> {
   const result = await discoverMovies(options);
   return result.movies;
 }
 
 export async function discoverMovies(
-  options: MovieQueryOptions & { collectionId?: string | null } = {}
+  options: MovieQueryOptions & { collectionId?: string | null; language?: string | null } = {}
 ): Promise<DiscoverResult> {
   if (proxyAvailable !== false) {
     try {
@@ -65,6 +65,7 @@ export async function discoverMovies(
       if (options.search) params.set('q', options.search);
       if (options.sortBy) params.set('sort', options.sortBy);
       if (options.collectionId) params.set('collection', options.collectionId);
+      if (options.language) params.set('lang', options.language);
 
       const data = await fetchFromProxy<{
         source: 'tmdb';
@@ -97,6 +98,11 @@ export async function discoverMovies(
   if (options.genre && options.genre !== 'All') {
     const selectedGenre = options.genre;
     results = results.filter((movie) => movie.genres.includes(selectedGenre));
+  }
+
+  if (options.language) {
+    const langLower = options.language.toLowerCase();
+    results = results.filter((movie) => movie.language.toLowerCase().includes(langLower));
   }
 
   if (options.search && options.search.trim().length > 0) {
@@ -181,11 +187,30 @@ export async function getHomepageCatalog(): Promise<{
   spotlightMovie: Movie;
   trendingMovies: Movie[];
   popularMovies: Movie[];
+  catalogPool: Movie[];
   collections: CuratedCollection[];
 }> {
   if (proxyAvailable !== false) {
     try {
-      return await fetchFromProxy('/homepage');
+      const data = await fetchFromProxy<{
+        source: 'tmdb';
+        heroMovies: Movie[];
+        spotlightMovie: Movie;
+        trendingMovies: Movie[];
+        popularMovies: Movie[];
+        catalogPool?: Movie[];
+        collections: CuratedCollection[];
+      }>('/homepage');
+
+      const fallbackPool = new Map<number, Movie>();
+      for (const m of [...data.heroMovies, ...data.trendingMovies, ...data.popularMovies]) {
+        fallbackPool.set(m.id, m);
+      }
+
+      return {
+        ...data,
+        catalogPool: data.catalogPool ?? Array.from(fallbackPool.values()),
+      };
     } catch {
       // Fall back to mock catalog
     }
@@ -204,8 +229,46 @@ export async function getHomepageCatalog(): Promise<{
     spotlightMovie,
     trendingMovies,
     popularMovies,
+    catalogPool: MOCK_MOVIES,
     collections: CURATED_COLLECTIONS,
   };
+}
+
+/**
+ * Fetches additional TMDB movies matching the user's preferred genres/languages
+ * so recommendations contain authentic matches even outside trending/popular lists.
+ */
+export async function fetchPreferenceSupplement(
+  genres: Genre[],
+  languages: string[]
+): Promise<Movie[]> {
+  if (proxyAvailable === false) return [];
+
+  const queries: Array<Promise<DiscoverResult>> = [];
+
+  if (genres[0]) {
+    queries.push(discoverMovies({ genre: genres[0], sortBy: 'rating' }));
+  }
+  if (genres[1]) {
+    queries.push(discoverMovies({ genre: genres[1], sortBy: 'featured' }));
+  }
+  const nonEnglishLang = languages.find((l) => l.toLowerCase() !== 'english');
+  if (nonEnglishLang) {
+    queries.push(discoverMovies({ language: nonEnglishLang, sortBy: 'rating' }));
+  }
+
+  if (queries.length === 0) return [];
+
+  const settled = await Promise.allSettled(queries);
+  const merged = new Map<number, Movie>();
+  for (const res of settled) {
+    if (res.status === 'fulfilled') {
+      for (const movie of res.value.movies) {
+        merged.set(movie.id, movie);
+      }
+    }
+  }
+  return Array.from(merged.values());
 }
 
 export function getAllGenres(): Genre[] {

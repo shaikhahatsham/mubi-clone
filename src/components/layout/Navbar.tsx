@@ -1,8 +1,10 @@
-import { Bookmark, Compass, Home, Menu, Search, X } from 'lucide-react';
+import { Bookmark, Compass, Home, Menu, Search, SlidersHorizontal, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
 import { BrandLogo } from '@/components/ui/BrandLogo';
+import { usePersonalization } from '@/context/PersonalizationContext';
 import { useWatchlist } from '@/context/WatchlistContext';
+import { MOOD_PROFILES } from '@/utils/moods';
 
 interface NavbarProps {
   onOpenSearch: () => void;
@@ -12,7 +14,10 @@ export function Navbar({ onOpenSearch }: NavbarProps) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const { watchlistIds } = useWatchlist();
+  const { activeMood, openOnboarding } = usePersonalization();
   const location = useLocation();
+
+  const moodColor = MOOD_PROFILES[activeMood].accentColor;
 
   useEffect(() => {
     setMobileOpen(false);
@@ -64,7 +69,22 @@ export function Navbar({ onOpenSearch }: NavbarProps) {
         </nav>
 
         {/* Actions */}
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2.5">
+          <button
+            type="button"
+            onClick={openOnboarding}
+            aria-label="Edit taste and preferences"
+            className="hidden items-center gap-2 rounded-full border border-white/15 bg-white/5 px-3.5 py-2 text-xs font-medium uppercase tracking-widest text-cinema-ivory transition hover:border-cinema-gold/60 hover:bg-white/10 sm:inline-flex"
+          >
+            <span
+              className="h-2 w-2 rounded-full"
+              style={{ backgroundColor: moodColor }}
+              aria-hidden="true"
+            />
+            <SlidersHorizontal className="h-3.5 w-3.5 text-cinema-gold" />
+            <span className="hidden lg:inline">Preferences</span>
+          </button>
+
           <button
             type="button"
             onClick={onOpenSearch}
@@ -110,6 +130,17 @@ export function Navbar({ onOpenSearch }: NavbarProps) {
                 </span>
               )}
             </NavLink>
+            <button
+              type="button"
+              onClick={() => {
+                setMobileOpen(false);
+                openOnboarding();
+              }}
+              className="inline-flex items-center gap-2 text-left text-xs font-medium uppercase tracking-editorial text-cinema-gold"
+            >
+              <SlidersHorizontal className="h-4 w-4" />
+              Preferences ({activeMood})
+            </button>
           </nav>
         </div>
       )}

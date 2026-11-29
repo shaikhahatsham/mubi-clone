@@ -1,9 +1,22 @@
-import { ArrowLeft, Award, Bookmark, Calendar, Check, Clock, Globe, Play, Star } from 'lucide-react';
+import {
+  ArrowLeft,
+  Award,
+  Bookmark,
+  Calendar,
+  Check,
+  Clock,
+  Globe,
+  Play,
+  Star,
+  ThumbsDown,
+  ThumbsUp,
+} from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { MovieCard } from '@/components/movie/MovieCard';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { LoadingSkeleton } from '@/components/ui/LoadingSkeleton';
+import { usePersonalization } from '@/context/PersonalizationContext';
 import { useWatchlist } from '@/context/WatchlistContext';
 import { getMovieBundleById } from '@/services/movieService';
 import type { Movie } from '@/types/movie';
@@ -12,10 +25,18 @@ interface MovieDetailPageProps {
   onPlayTrailer: (movie: Movie) => void;
 }
 
+function formatTimestamp(seconds: number): string {
+  const safe = Math.max(0, Math.floor(seconds));
+  const mins = Math.floor(safe / 60);
+  const secs = safe % 60;
+  return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+}
+
 export function MovieDetailPage({ onPlayTrailer }: MovieDetailPageProps) {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const { isInWatchlist, toggleWatchlist } = useWatchlist();
+  const { getFeedback, setFeedback, getPlaybackProgress } = usePersonalization();
 
   const [movie, setMovie] = useState<Movie | null>(null);
   const [related, setRelated] = useState<Movie[]>([]);
@@ -70,6 +91,8 @@ export function MovieDetailPage({ onPlayTrailer }: MovieDetailPageProps) {
   }
 
   const saved = isInWatchlist(movie.id);
+  const feedback = getFeedback(movie.id);
+  const progress = getPlaybackProgress(movie.id);
 
   return (
     <div className="pb-16">
@@ -94,12 +117,20 @@ export function MovieDetailPage({ onPlayTrailer }: MovieDetailPageProps) {
 
           <div className="grid gap-10 lg:grid-cols-[300px_1fr] lg:items-end">
             {/* Poster */}
-            <div className="mx-auto w-60 overflow-hidden rounded-xl border border-white/15 bg-cinema-surface shadow-poster sm:w-72 lg:mx-0 lg:w-full">
+            <div className="relative mx-auto w-60 overflow-hidden rounded-xl border border-white/15 bg-cinema-surface shadow-poster sm:w-72 lg:mx-0 lg:w-full">
               <img
                 src={movie.posterUrl}
                 alt={`${movie.title} poster`}
                 className="aspect-[2/3] w-full object-cover"
               />
+              {progress && progress.progressPercent > 0 && (
+                <div className="absolute inset-x-0 bottom-0 h-1.5 bg-black/60">
+                  <div
+                    className="h-full bg-cinema-gold"
+                    style={{ width: `${progress.progressPercent}%` }}
+                  />
+                </div>
+              )}
             </div>
 
             {/* Metadata */}
@@ -161,7 +192,9 @@ export function MovieDetailPage({ onPlayTrailer }: MovieDetailPageProps) {
                   className="inline-flex items-center gap-2.5 rounded-full bg-cinema-ivory px-6 py-3 text-xs font-semibold uppercase tracking-widest text-cinema-black transition hover:bg-cinema-gold"
                 >
                   <Play className="h-4 w-4 fill-current" />
-                  Watch Trailer
+                  {progress
+                    ? `Resume (${formatTimestamp(progress.currentTimeSeconds)})`
+                    : 'Watch Trailer'}
                 </button>
 
                 <button
@@ -176,6 +209,38 @@ export function MovieDetailPage({ onPlayTrailer }: MovieDetailPageProps) {
                   {saved ? <Check className="h-4 w-4" /> : <Bookmark className="h-4 w-4" />}
                   {saved ? 'Saved in Watchlist' : 'Add to Watchlist'}
                 </button>
+
+                {/* Thumbs Up / Thumbs Down Feedback */}
+                <div className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-black/45 p-1">
+                  <button
+                    type="button"
+                    onClick={() => setFeedback(movie, 'up')}
+                    aria-label="Thumbs up this film"
+                    aria-pressed={feedback === 'up'}
+                    className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-medium uppercase tracking-wider transition ${
+                      feedback === 'up'
+                        ? 'bg-emerald-500 text-cinema-black'
+                        : 'text-cinema-ivory/80 hover:bg-white/10 hover:text-emerald-300'
+                    }`}
+                  >
+                    <ThumbsUp className="h-3.5 w-3.5" />
+                    Like
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setFeedback(movie, 'down')}
+                    aria-label="Thumbs down this film"
+                    aria-pressed={feedback === 'down'}
+                    className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-medium uppercase tracking-wider transition ${
+                      feedback === 'down'
+                        ? 'bg-cinema-crimson text-white'
+                        : 'text-cinema-ivory/80 hover:bg-white/10 hover:text-cinema-crimson'
+                    }`}
+                  >
+                    <ThumbsDown className="h-3.5 w-3.5" />
+                    Dislike
+                  </button>
+                </div>
               </div>
             </div>
           </div>

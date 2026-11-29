@@ -17,12 +17,14 @@ export async function GET(request: Request): Promise<Response> {
     const search = searchParams.get('q') ?? '';
     const sortBy = (searchParams.get('sort') as MovieQueryOptions['sortBy'] | null) ?? 'featured';
     const collectionId = searchParams.get('collection') ?? undefined;
+    const language = searchParams.get('lang') ?? undefined;
 
     const data = await getTmdbMoviesList(creds, {
       genre,
       search,
       sortBy,
       collectionId,
+      language,
     });
 
     return Response.json(data, {

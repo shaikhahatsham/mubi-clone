@@ -2,7 +2,9 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { Footer } from '@/components/layout/Footer';
 import { Navbar } from '@/components/layout/Navbar';
 import { TrailerModal } from '@/components/movie/TrailerModal';
+import { PreferencesModal } from '@/components/personalization/PreferencesModal';
 import { SearchOverlay } from '@/components/ui/SearchOverlay';
+import { usePersonalization } from '@/context/PersonalizationContext';
 import type { Movie } from '@/types/movie';
 
 interface LayoutProps {
@@ -12,6 +14,7 @@ interface LayoutProps {
 export function Layout({ children }: LayoutProps) {
   const [searchOpen, setSearchOpen] = useState(false);
   const [trailerMovie, setTrailerMovie] = useState<Movie | null>(null);
+  const { onboardingOpen } = usePersonalization();
 
   useEffect(() => {
     const handleShortcut = (event: KeyboardEvent) => {
@@ -21,7 +24,7 @@ export function Layout({ children }: LayoutProps) {
         target?.tagName === 'TEXTAREA' ||
         target?.isContentEditable;
 
-      if (event.key === '/' && !isInput && !searchOpen && !trailerMovie) {
+      if (event.key === '/' && !isInput && !searchOpen && !trailerMovie && !onboardingOpen) {
         event.preventDefault();
         setSearchOpen(true);
       }
@@ -29,7 +32,7 @@ export function Layout({ children }: LayoutProps) {
 
     window.addEventListener('keydown', handleShortcut);
     return () => window.removeEventListener('keydown', handleShortcut);
-  }, [searchOpen, trailerMovie]);
+  }, [searchOpen, trailerMovie, onboardingOpen]);
 
   return (
     <div className="flex min-h-screen flex-col bg-cinema-black text-cinema-ivory">
@@ -44,6 +47,7 @@ export function Layout({ children }: LayoutProps) {
 
       <SearchOverlay isOpen={searchOpen} onClose={() => setSearchOpen(false)} />
       <TrailerModal movie={trailerMovie} onClose={() => setTrailerMovie(null)} />
+      <PreferencesModal />
     </div>
   );
 }
