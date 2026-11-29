@@ -1,0 +1,97 @@
+import { Bookmark, Check, Play, Star } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { useWatchlist } from '@/context/WatchlistContext';
+import type { Movie } from '@/types/movie';
+
+interface MovieCardProps {
+  movie: Movie;
+  onPlayTrailer?: (movie: Movie) => void;
+}
+
+export function MovieCard({ movie, onPlayTrailer }: MovieCardProps) {
+  const { isInWatchlist, toggleWatchlist } = useWatchlist();
+  const saved = isInWatchlist(movie.id);
+
+  return (
+    <article className="group relative flex flex-col">
+      <div className="relative aspect-[2/3] w-full overflow-hidden rounded-lg border border-white/10 bg-cinema-surface shadow-poster transition-all duration-500 group-hover:-translate-y-1 group-hover:border-cinema-gold/45 group-hover:shadow-glow">
+        <Link to={`/movie/${movie.id}`} className="block h-full w-full">
+          <img
+            src={movie.posterUrl}
+            alt={`${movie.title} poster`}
+            loading="lazy"
+            className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
+          />
+          <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/85 via-black/15 to-transparent opacity-80 transition-opacity duration-300 group-hover:opacity-95" />
+        </Link>
+
+        {/* Top rating & watchlist badge */}
+        <div className="pointer-events-none absolute inset-x-3 top-3 flex items-center justify-between">
+          <span className="inline-flex items-center gap-1 rounded-full border border-white/15 bg-black/70 px-2.5 py-1 font-mono text-[11px] font-medium text-cinema-ivory backdrop-blur-sm">
+            <Star className="h-3 w-3 fill-cinema-gold text-cinema-gold" />
+            {movie.rating.toFixed(1)}
+          </span>
+
+          <button
+            type="button"
+            onClick={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              toggleWatchlist(movie.id);
+            }}
+            aria-label={saved ? `Remove ${movie.title} from watchlist` : `Add ${movie.title} to watchlist`}
+            className={`pointer-events-auto flex h-8 w-8 items-center justify-center rounded-full border backdrop-blur-md transition ${
+              saved
+                ? 'border-cinema-gold bg-cinema-gold text-cinema-black'
+                : 'border-white/20 bg-black/60 text-cinema-ivory opacity-90 hover:border-cinema-gold hover:bg-black/85 md:opacity-0 md:group-hover:opacity-100'
+            }`}
+          >
+            {saved ? <Check className="h-4 w-4" /> : <Bookmark className="h-3.5 w-3.5" />}
+          </button>
+        </div>
+
+        {/* Bottom quick actions on hover */}
+        <div className="pointer-events-none absolute inset-x-3 bottom-3 flex items-center justify-between gap-2 transition-all duration-300 md:translate-y-2 md:opacity-0 md:group-hover:translate-y-0 md:group-hover:opacity-100">
+          <Link
+            to={`/movie/${movie.id}`}
+            className="pointer-events-auto rounded-full border border-white/20 bg-black/75 px-3 py-1.5 text-[10px] font-semibold uppercase tracking-widest text-cinema-ivory backdrop-blur-sm transition hover:border-white/50 hover:bg-white/15"
+          >
+            Details
+          </Link>
+          {onPlayTrailer && movie.trailerYoutubeId && (
+            <button
+              type="button"
+              onClick={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                onPlayTrailer(movie);
+              }}
+              aria-label={`Play trailer for ${movie.title}`}
+              className="pointer-events-auto inline-flex items-center gap-1 rounded-full bg-cinema-ivory px-3 py-1.5 text-[10px] font-semibold uppercase tracking-widest text-cinema-black transition hover:bg-cinema-gold"
+            >
+              <Play className="h-3 w-3 fill-current" />
+              Trailer
+            </button>
+          )}
+        </div>
+      </div>
+
+      <div className="mt-3 space-y-1">
+        <Link
+          to={`/movie/${movie.id}`}
+          className="block truncate font-serif text-lg font-semibold leading-snug text-cinema-ivory transition group-hover:text-cinema-gold"
+        >
+          {movie.title}
+        </Link>
+        <div className="flex items-center gap-2 text-xs text-cinema-muted">
+          <span className="truncate">{movie.director}</span>
+          <span aria-hidden="true">·</span>
+          <span className="font-mono text-[11px]">{movie.releaseYear}</span>
+        </div>
+        <p className="truncate text-[11px] uppercase tracking-wider text-cinema-muted/75">
+          {movie.genres.slice(0, 2).join(' · ')}
+        </p>
+      </div>
+    </article>
+  );
+}

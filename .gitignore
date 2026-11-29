@@ -1,0 +1,34 @@
+# Dependencies
+node_modules/
+.pnp
+.pnp.js
+
+# Build & TypeScript cache
+dist/
+dist-ssr/
+*.tsbuildinfo
+*.local
+
+# Environment files & API secrets (keep .env.example tracked)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+secrets.*
+
+# Logs & diagnostics
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Editor & OS
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.DS_Store
+Thumbs.db
+Desktop.ini
