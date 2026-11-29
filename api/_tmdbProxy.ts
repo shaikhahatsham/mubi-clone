@@ -599,7 +599,18 @@ interface TmdbPersonListResponse {
   results: TmdbRawPerson[];
 }
 
-const FEATURED_DIRECTOR_IDS = [525, 137427, 21684, 12453, 10099, 116220];
+const FEATURED_DIRECTORS: Array<{
+  id: number;
+  knownForTitles: string[];
+  genres: Genre[];
+  languages: string[];
+}> = [
+  { id: 525, knownForTitles: ['Oppenheimer', 'Inception', 'Interstellar'], genres: ['Sci-Fi', 'Thriller', 'Drama'], languages: ['English'] },
+  { id: 137427, knownForTitles: ['Arrival', 'Blade Runner 2049', 'Dune'], genres: ['Sci-Fi', 'Mystery', 'Drama'], languages: ['English'] },
+  { id: 21684, knownForTitles: ['Parasite', 'Memories of Murder'], genres: ['Thriller', 'Crime', 'Drama'], languages: ['Korean'] },
+  { id: 12453, knownForTitles: ['In the Mood for Love', 'Chungking Express'], genres: ['Romance', 'Drama', 'Arthouse'], languages: ['Cantonese'] },
+  { id: 10099, knownForTitles: ['Decision to Leave', 'Oldboy'], genres: ['Mystery', 'Thriller', 'Romance'], languages: ['Korean'] },
+];
 
 function mapPersonRole(department?: string): PersonRole {
   return department === 'Directing' ? 'Director' : 'Actor';
@@ -671,11 +682,12 @@ export async function getTmdbPeopleList(
       page: '1',
     }),
     Promise.all(
-      FEATURED_DIRECTOR_IDS.map((id) =>
-        tmdbFetch<TmdbRawPerson>(`/person/${id}`, creds, {
+      FEATURED_DIRECTORS.map((meta) =>
+        tmdbFetch<TmdbRawPerson>(`/person/${meta.id}`, creds, {
           language: 'en-US',
-          append_to_response: 'movie_credits',
-        }).catch(() => null)
+        })
+          .then((raw) => ({ raw, meta }))
+          .catch(() => null)
       )
     ),
   ]);
@@ -685,20 +697,13 @@ export async function getTmdbPeopleList(
     .map((p) => mapTmdbPersonSummary(p, 'Actor'));
 
   const directors: PersonSummary[] = directorProfiles
-    .filter((d): d is TmdbRawPerson => Boolean(d))
-    .map((d) => {
-      const directed = (d.movie_credits?.crew ?? [])
-        .filter((c) => c.job === 'Director' && Boolean(c.title))
-        .sort((a, b) => (b.vote_count ?? 0) - (a.vote_count ?? 0));
-      const base = mapTmdbPersonSummary(
-        {
-          ...d,
-          known_for: directed.slice(0, 3),
-        },
-        'Director'
-      );
-      return base;
-    });
+    .filter((d): d is { raw: TmdbRawPerson; meta: (typeof FEATURED_DIRECTORS)[number] } => Boolean(d))
+    .map(({ raw, meta }) => ({
+      ...mapTmdbPersonSummary(raw, 'Director'),
+      knownForTitles: meta.knownForTitles,
+      genres: meta.genres,
+      languages: meta.languages,
+    }));
 
   const mergedMap = new Map<number, PersonSummary>();
   for (const d of directors) mergedMap.set(d.id, d);
