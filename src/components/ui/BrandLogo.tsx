@@ -5,35 +5,35 @@ interface BrandLogoProps {
 
 export function BrandLogo({ compact = false, className = '' }: BrandLogoProps) {
   return (
-    <span className={`inline-flex items-center gap-3 select-none ${className}`}>
+    <span className={`group inline-flex items-center gap-3 select-none ${className}`}>
+      {/* Original geometric M-aperture cinema emblem (no copyrighted MUBI assets) */}
       <svg
         width="30"
         height="22"
-        viewBox="0 0 36 24"
+        viewBox="0 0 30 22"
         fill="none"
         aria-hidden="true"
-        className="shrink-0"
+        className="shrink-0 transition-transform duration-300 group-hover:scale-105"
       >
-        <rect
-          x="1"
-          y="1"
-          width="34"
-          height="22"
-          rx="2"
+        <rect x="2" y="3" width="4" height="16" rx="1.5" className="fill-cinema-ivory" />
+        <path
+          d="M6 4.5L15 13.5L24 4.5"
           stroke="currentColor"
-          strokeWidth="1.5"
-          className="text-cinema-ivory/80"
+          strokeWidth="3.6"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          className="text-cinema-ivory"
         />
-        <circle cx="11" cy="12" r="4.5" className="fill-cinema-gold" />
-        <circle cx="22" cy="12" r="3" className="fill-cinema-ivory" />
-        <circle cx="29.5" cy="12" r="1.5" className="fill-cinema-cobalt" />
+        <rect x="24" y="3" width="4" height="16" rx="1.5" className="fill-cinema-ivory" />
+        <circle cx="15" cy="5" r="2.2" className="fill-cinema-gold" />
       </svg>
+
       {!compact && (
         <span className="flex flex-col leading-none">
-          <span className="font-sans text-sm font-semibold tracking-[0.34em] text-cinema-ivory">
+          <span className="font-sans text-lg font-extrabold tracking-[0.26em] text-cinema-ivory">
             MUBI
           </span>
-          <span className="mt-0.5 text-[9px] font-medium uppercase tracking-[0.26em] text-cinema-muted">
+          <span className="mt-0.5 text-[9px] font-medium uppercase tracking-[0.24em] text-cinema-muted">
             Movie Discovery
           </span>
         </span>
