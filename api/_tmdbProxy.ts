@@ -281,7 +281,12 @@ async function tmdbFetch<T>(
     throw new Error('TMDB credentials are not configured on the server.');
   }
 
-  const response = await fetch(url.toString(), { headers });
+  let response: Response;
+  try {
+    response = await fetch(url.toString(), { headers });
+  } catch {
+    response = await fetch(url.toString(), { headers });
+  }
   if (!response.ok) {
     throw new Error(`TMDB API returned HTTP ${response.status}`);
   }
@@ -680,7 +685,7 @@ export async function getTmdbPeopleList(
     tmdbFetch<TmdbPersonListResponse>('/person/popular', creds, {
       language: 'en-US',
       page: '1',
-    }),
+    }).catch((): TmdbPersonListResponse => ({ results: [] })),
     Promise.all(
       FEATURED_DIRECTORS.map((meta) =>
         tmdbFetch<TmdbRawPerson>(`/person/${meta.id}`, creds, {
