@@ -64,7 +64,7 @@ export function createPosterDataUrl(config: ArtConfig): string {
   const [bg1, bg2, accent] = config.palette;
   const safeTitle = escapeXml(config.title.toUpperCase());
   const safeSubtitle = escapeXml(config.subtitle.toUpperCase());
-  const yearLabel = config.year ? String(config.year) : 'KINO';
+  const yearLabel = config.year ? String(config.year) : 'MUBI';
 
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}">
     <defs>

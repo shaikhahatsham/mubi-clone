@@ -38,7 +38,7 @@ export function Navbar({ onOpenSearch }: NavbarProps) {
       }`}
     >
       <div className="mx-auto flex h-20 max-w-7xl items-center justify-between px-6 sm:px-10">
-        <Link to="/" aria-label="KINO Home">
+        <Link to="/" aria-label="MUBI Home">
           <BrandLogo />
         </Link>
 

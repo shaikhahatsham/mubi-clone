@@ -31,10 +31,10 @@ export function BrandLogo({ compact = false, className = '' }: BrandLogoProps) {
       {!compact && (
         <span className="flex flex-col leading-none">
           <span className="font-sans text-sm font-semibold tracking-[0.34em] text-cinema-ivory">
-            KINO
+            MUBI
           </span>
           <span className="mt-0.5 text-[9px] font-medium uppercase tracking-[0.26em] text-cinema-muted">
-            Curated Cinema
+            Movie Discovery
           </span>
         </span>
       )}

@@ -521,7 +521,7 @@ export const CURATED_COLLECTIONS: CuratedCollection[] = [
     slug: 'poetics-of-memory',
     title: 'Poetics of Memory & Longing',
     subtitle: '04 Films · Curated Retrospectives',
-    curator: 'KINO Editorial',
+    curator: 'MUBI Editorial',
     description:
       'Intimate portraits of time, unspoken longing, and the fragments we carry across oceans and decades.',
     accentColor: '#d4b475',
@@ -555,7 +555,7 @@ export const CURATED_COLLECTIONS: CuratedCollection[] = [
     slug: 'architectures-of-tomorrow',
     title: 'Architectures of Tomorrow',
     subtitle: '03 Films · Speculative Cinema',
-    curator: 'KINO Editorial',
+    curator: 'MUBI Editorial',
     description:
       'Philosophical science fiction and hand-crafted worlds built on stillness, scale, and wonder.',
     accentColor: '#e88b3a',

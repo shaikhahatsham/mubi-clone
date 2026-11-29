@@ -1,4 +1,4 @@
-# KINO — Curated Movie Discovery Platform
+# MUBI — Movie Discovery Platform
 
 A dark, editorial movie discovery and streaming showcase inspired by MUBI, built with **React**, **TypeScript**, **Vite**, **Tailwind CSS**, and **React Router**, featuring a secure server-side **TMDB API proxy** with automatic offline mock fallback.
 

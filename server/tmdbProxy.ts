@@ -201,7 +201,7 @@ function mapTmdbMovie(
     title: raw.title,
     originalTitle:
       raw.original_title && raw.original_title !== raw.title ? raw.original_title : undefined,
-    tagline: raw.tagline?.trim() || 'Selected for the KINO discovery archive.',
+    tagline: raw.tagline?.trim() || 'Selected for the MUBI discovery archive.',
     overview:
       raw.overview?.trim() ||
       'Synopsis currently unavailable for this archival selection.',
@@ -281,7 +281,7 @@ const COLLECTION_PRESETS: Array<{
     slug: 'world-cinema-laureates',
     title: 'World Cinema Laureates',
     subtitle: 'Curated Acclaim · International',
-    curator: 'KINO Editorial',
+    curator: 'MUBI Editorial',
     description:
       'Critically acclaimed international features celebrated across global festivals.',
     accentColor: '#d4b475',
@@ -313,7 +313,7 @@ const COLLECTION_PRESETS: Array<{
     slug: 'architectures-of-tomorrow',
     title: 'Architectures of Tomorrow',
     subtitle: 'Speculative · Sci-Fi',
-    curator: 'KINO Editorial',
+    curator: 'MUBI Editorial',
     description:
       'Visionary science fiction and expansive worlds built on atmosphere and ideas.',
     accentColor: '#e88b3a',
@@ -378,7 +378,7 @@ export async function getTmdbHomepageData(creds: TmdbCredentials): Promise<{
 
   const spotlightMovie = mapTmdbMovie(enrichedSpotlightRaw, { featured: true });
   spotlightMovie.curatedNote =
-    spotlightMovie.tagline && spotlightMovie.tagline !== 'Selected for the KINO discovery archive.'
+    spotlightMovie.tagline && spotlightMovie.tagline !== 'Selected for the MUBI discovery archive.'
       ? spotlightMovie.tagline
       : 'Featured from the international critical canon — selected for craft, atmosphere, and enduring resonance.';
 

@@ -66,7 +66,7 @@ export function Footer() {
       </div>
 
       <div className="border-t border-white/5 px-6 py-5 text-center text-xs text-cinema-muted sm:px-10">
-        <span>KINO Cinema Platform · Built with React, TypeScript &amp; Tailwind CSS</span>
+        <span>MUBI — Movie Discovery Platform · Built with React, TypeScript &amp; Tailwind CSS</span>
       </div>
     </footer>
   );
