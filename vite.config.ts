@@ -6,9 +6,12 @@ import {
   getTmdbHomepageData,
   getTmdbMovieDetail,
   getTmdbMoviesList,
+  getTmdbPeopleList,
+  getTmdbPersonProfile,
   hasTmdbCredentials,
 } from './api/_tmdbProxy.js';
 import type { Genre, MovieQueryOptions } from './src/types/movie';
+import type { PersonRole } from './src/types/person';
 
 function sendJson(res: ServerResponse, status: number, body: unknown): void {
   res.statusCode = status;
@@ -81,6 +84,28 @@ function tmdbLocalProxyPlugin(): Plugin {
               return;
             }
             const data = await getTmdbMovieDetail(creds, movieId);
+            sendJson(res, 200, data);
+            return;
+          }
+
+          if (parsedUrl.pathname === '/api/tmdb/people') {
+            const query = parsedUrl.searchParams.get('q') ?? '';
+            const roleParam = parsedUrl.searchParams.get('role');
+            const role: PersonRole | 'All' =
+              roleParam === 'Director' || roleParam === 'Actor' ? roleParam : 'All';
+            const data = await getTmdbPeopleList(creds, { query, role });
+            sendJson(res, 200, data);
+            return;
+          }
+
+          if (parsedUrl.pathname === '/api/tmdb/person') {
+            const rawId = parsedUrl.searchParams.get('id');
+            const personId = Number(rawId);
+            if (!rawId || !Number.isInteger(personId) || personId <= 0) {
+              sendJson(res, 400, { error: 'Valid numeric person id is required.' });
+              return;
+            }
+            const data = await getTmdbPersonProfile(creds, personId);
             sendJson(res, 200, data);
             return;
           }

@@ -16,8 +16,10 @@ export type Genre =
   | 'History';
 
 export interface CastMember {
+  id?: number;
   name: string;
   role: string;
+  profileUrl?: string;
 }
 
 export interface Movie {
@@ -28,6 +30,7 @@ export interface Movie {
   tagline: string;
   overview: string;
   director: string;
+  directorId?: number;
   country: string;
   language: string;
   releaseDate: string;

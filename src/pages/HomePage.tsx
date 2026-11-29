@@ -8,6 +8,7 @@ import { ContinueWatchingSection } from '@/components/personalization/ContinueWa
 import { MoodCollectionsSection } from '@/components/personalization/MoodCollectionsSection';
 import { MoodSelectorBar } from '@/components/personalization/MoodSelectorBar';
 import { RecommendationSection } from '@/components/personalization/RecommendationSection';
+import { ExplorePeopleSection } from '@/components/people/ExplorePeopleSection';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { LoadingSkeleton } from '@/components/ui/LoadingSkeleton';
 import { usePersonalization } from '@/context/PersonalizationContext';
@@ -207,6 +208,8 @@ export function HomePage({ onPlayTrailer }: HomePageProps) {
         viewAllTo="/discover?sort=rating"
         onPlayTrailer={onPlayTrailer}
       />
+
+      <ExplorePeopleSection />
 
       {recommendations && (
         <>

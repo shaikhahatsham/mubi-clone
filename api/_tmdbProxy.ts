@@ -1,4 +1,5 @@
 import type { CastMember, CuratedCollection, Genre, Movie, MovieQueryOptions } from '../src/types/movie.js';
+import type { PersonProfile, PersonRole, PersonSummary } from '../src/types/person.js';
 
 export interface TmdbCredentials {
   apiKey?: string;
@@ -18,11 +19,14 @@ interface TmdbVideoItem {
 }
 
 interface TmdbCastItem {
+  id?: number;
   name: string;
   character?: string;
+  profile_path?: string | null;
 }
 
 interface TmdbCrewItem {
+  id?: number;
   name: string;
   job?: string;
 }
@@ -198,13 +202,15 @@ function mapTmdbMovie(
 ): Movie {
   const releaseDate = raw.release_date || '2024-01-01';
   const releaseYear = Number.parseInt(releaseDate.slice(0, 4), 10) || 2024;
-  const director =
-    raw.credits?.crew?.find((member) => member.job === 'Director')?.name ??
-    'Featured Selection';
+  const directorEntry = raw.credits?.crew?.find((member) => member.job === 'Director');
+  const director = directorEntry?.name ?? 'Featured Selection';
+  const directorId = directorEntry?.id;
 
   const cast: CastMember[] = (raw.credits?.cast ?? []).slice(0, 6).map((member) => ({
+    id: member.id,
     name: member.name,
     role: member.character || 'Cast',
+    profileUrl: member.profile_path ? `${TMDB_IMAGE_BASE}/w185${member.profile_path}` : undefined,
   }));
 
   const langCode = raw.original_language ?? 'en';
@@ -228,6 +234,7 @@ function mapTmdbMovie(
       raw.overview?.trim() ||
       'Synopsis currently unavailable for this archival selection.',
     director,
+    directorId,
     country,
     language,
     releaseDate,
@@ -570,4 +577,211 @@ export async function getTmdbMovieDetail(
     .map((item) => mapTmdbMovie(item));
 
   return { source: 'tmdb', movie, related };
+}
+
+interface TmdbRawPerson {
+  id: number;
+  name: string;
+  known_for_department?: string;
+  profile_path?: string | null;
+  popularity?: number;
+  biography?: string;
+  birthday?: string | null;
+  place_of_birth?: string | null;
+  known_for?: TmdbRawMovie[];
+  movie_credits?: {
+    cast?: Array<TmdbRawMovie & { character?: string }>;
+    crew?: Array<TmdbRawMovie & { job?: string; department?: string }>;
+  };
+}
+
+interface TmdbPersonListResponse {
+  results: TmdbRawPerson[];
+}
+
+const FEATURED_DIRECTOR_IDS = [525, 137427, 21684, 12453, 10099, 116220];
+
+function mapPersonRole(department?: string): PersonRole {
+  return department === 'Directing' ? 'Director' : 'Actor';
+}
+
+function mapTmdbPersonSummary(raw: TmdbRawPerson, forcedRole?: PersonRole): PersonSummary {
+  const role = forcedRole ?? mapPersonRole(raw.known_for_department);
+  const knownMovies = raw.known_for?.filter((k) => Boolean(k.title)) ?? [];
+  const genresSet = new Set<Genre>();
+  const langSet = new Set<string>();
+
+  for (const m of knownMovies) {
+    for (const g of mapGenres(m)) genresSet.add(g);
+    const lc = m.original_language ?? 'en';
+    langSet.add(LANGUAGE_LABELS[lc] ?? lc.toUpperCase());
+  }
+
+  return {
+    id: raw.id,
+    name: raw.name,
+    role,
+    knownForDepartment: raw.known_for_department ?? (role === 'Director' ? 'Directing' : 'Acting'),
+    profileUrl: raw.profile_path
+      ? `${TMDB_IMAGE_BASE}/w500${raw.profile_path}`
+      : buildFallbackSvg(raw.name, 'poster'),
+    popularity: Number((raw.popularity ?? 20).toFixed(1)),
+    knownForTitles: knownMovies.slice(0, 3).map((m) => m.title),
+    genres: Array.from(genresSet),
+    languages: Array.from(langSet),
+  };
+}
+
+function deduplicateMovies(movies: Movie[]): Movie[] {
+  const seen = new Map<number, Movie>();
+  for (const m of movies) {
+    if (!seen.has(m.id)) seen.set(m.id, m);
+  }
+  return Array.from(seen.values());
+}
+
+export async function getTmdbPeopleList(
+  creds: TmdbCredentials,
+  options: { query?: string; role?: PersonRole | 'All' } = {}
+): Promise<{ source: 'tmdb'; people: PersonSummary[] }> {
+  const trimmed = options.query?.trim() ?? '';
+
+  if (trimmed.length > 0) {
+    const res = await tmdbFetch<TmdbPersonListResponse>('/search/person', creds, {
+      query: trimmed,
+      language: 'en-US',
+      include_adult: 'false',
+      page: '1',
+    });
+
+    let people = res.results
+      .filter((p) => p.known_for_department === 'Acting' || p.known_for_department === 'Directing')
+      .map((p) => mapTmdbPersonSummary(p));
+
+    if (options.role && options.role !== 'All') {
+      people = people.filter((p) => p.role === options.role);
+    }
+
+    return { source: 'tmdb', people: people.slice(0, 20) };
+  }
+
+  const [popularRes, directorProfiles] = await Promise.all([
+    tmdbFetch<TmdbPersonListResponse>('/person/popular', creds, {
+      language: 'en-US',
+      page: '1',
+    }),
+    Promise.all(
+      FEATURED_DIRECTOR_IDS.map((id) =>
+        tmdbFetch<TmdbRawPerson>(`/person/${id}`, creds, {
+          language: 'en-US',
+          append_to_response: 'movie_credits',
+        }).catch(() => null)
+      )
+    ),
+  ]);
+
+  const actors = popularRes.results
+    .filter((p) => p.known_for_department === 'Acting')
+    .map((p) => mapTmdbPersonSummary(p, 'Actor'));
+
+  const directors: PersonSummary[] = directorProfiles
+    .filter((d): d is TmdbRawPerson => Boolean(d))
+    .map((d) => {
+      const directed = (d.movie_credits?.crew ?? [])
+        .filter((c) => c.job === 'Director' && Boolean(c.title))
+        .sort((a, b) => (b.vote_count ?? 0) - (a.vote_count ?? 0));
+      const base = mapTmdbPersonSummary(
+        {
+          ...d,
+          known_for: directed.slice(0, 3),
+        },
+        'Director'
+      );
+      return base;
+    });
+
+  const mergedMap = new Map<number, PersonSummary>();
+  for (const d of directors) mergedMap.set(d.id, d);
+  for (const a of actors) {
+    if (!mergedMap.has(a.id)) mergedMap.set(a.id, a);
+  }
+
+  let people = Array.from(mergedMap.values());
+  if (options.role && options.role !== 'All') {
+    people = people.filter((p) => p.role === options.role);
+  }
+
+  return { source: 'tmdb', people: people.slice(0, 24) };
+}
+
+export async function getTmdbPersonProfile(
+  creds: TmdbCredentials,
+  personId: number
+): Promise<{ source: 'tmdb'; person: PersonProfile }> {
+  const raw = await tmdbFetch<TmdbRawPerson>(`/person/${personId}`, creds, {
+    language: 'en-US',
+    append_to_response: 'movie_credits',
+  });
+
+  const role = mapPersonRole(raw.known_for_department);
+
+  const directedRaw = (raw.movie_credits?.crew ?? [])
+    .filter((item) => item.job === 'Director' && Boolean(item.title))
+    .sort((a, b) => (b.release_date ?? '').localeCompare(a.release_date ?? ''));
+
+  const actedRaw = (raw.movie_credits?.cast ?? [])
+    .filter((item) => Boolean(item.title))
+    .sort((a, b) => (b.vote_count ?? 0) - (a.vote_count ?? 0));
+
+  const directedMovies = deduplicateMovies(
+    directedRaw.map((m) => {
+      const mapped = mapTmdbMovie(m);
+      mapped.director = raw.name;
+      mapped.directorId = raw.id;
+      return mapped;
+    })
+  );
+
+  const actedMovies = deduplicateMovies(actedRaw.map((m) => mapTmdbMovie(m)));
+
+  const primaryList = role === 'Director' ? directedMovies : actedMovies;
+  const secondaryList = role === 'Director' ? actedMovies : directedMovies;
+  const combined = deduplicateMovies([...primaryList, ...secondaryList]);
+
+  const popularMovies = [...primaryList]
+    .sort((a, b) => b.voteCount * 0.01 + b.rating - (a.voteCount * 0.01 + a.rating))
+    .slice(0, 8);
+
+  const genreSet = new Set<Genre>();
+  const langSet = new Set<string>();
+  for (const m of combined.slice(0, 12)) {
+    for (const g of m.genres) genreSet.add(g);
+    langSet.add(m.language);
+  }
+
+  const person: PersonProfile = {
+    id: raw.id,
+    name: raw.name,
+    role,
+    knownForDepartment: raw.known_for_department ?? (role === 'Director' ? 'Directing' : 'Acting'),
+    profileUrl: raw.profile_path
+      ? `${TMDB_IMAGE_BASE}/w500${raw.profile_path}`
+      : buildFallbackSvg(raw.name, 'poster'),
+    popularity: Number((raw.popularity ?? 20).toFixed(1)),
+    knownForTitles: popularMovies.slice(0, 3).map((m) => m.title),
+    genres: Array.from(genreSet),
+    languages: Array.from(langSet),
+    biography:
+      raw.biography?.trim() ||
+      `${raw.name} is an acclaimed figure in international cinema known for ${
+        role === 'Director' ? 'directing' : 'performing in'
+      } ${popularMovies.slice(0, 2).map((m) => m.title).join(' and ') || 'notable works'}.`,
+    birthday: raw.birthday ?? undefined,
+    placeOfBirth: raw.place_of_birth ?? undefined,
+    directedMovies,
+    actedMovies,
+    popularMovies: popularMovies.length > 0 ? popularMovies : combined.slice(0, 8),
+  };
+
+  return { source: 'tmdb', person };
 }

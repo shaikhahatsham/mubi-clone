@@ -6,6 +6,8 @@ import { DiscoverPage } from '@/pages/DiscoverPage';
 import { HomePage } from '@/pages/HomePage';
 import { MovieDetailPage } from '@/pages/MovieDetailPage';
 import { NotFoundPage } from '@/pages/NotFoundPage';
+import { PeoplePage } from '@/pages/PeoplePage';
+import { PersonDetailPage } from '@/pages/PersonDetailPage';
 import { WatchlistPage } from '@/pages/WatchlistPage';
 
 export function App() {
@@ -18,6 +20,11 @@ export function App() {
               <Routes>
                 <Route path="/" element={<HomePage onPlayTrailer={openTrailer} />} />
                 <Route path="/discover" element={<DiscoverPage onPlayTrailer={openTrailer} />} />
+                <Route path="/people" element={<PeoplePage />} />
+                <Route
+                  path="/person/:id"
+                  element={<PersonDetailPage onPlayTrailer={openTrailer} />}
+                />
                 <Route path="/watchlist" element={<WatchlistPage onPlayTrailer={openTrailer} />} />
                 <Route path="/movie/:id" element={<MovieDetailPage onPlayTrailer={openTrailer} />} />
                 <Route path="*" element={<NotFoundPage />} />

@@ -149,7 +149,17 @@ export function MovieDetailPage({ onPlayTrailer }: MovieDetailPageProps) {
 
               <div>
                 <p className="text-xs font-semibold uppercase tracking-widePlus text-cinema-gold">
-                  Directed by {movie.director}
+                  Directed by{' '}
+                  <Link
+                    to={
+                      movie.directorId
+                        ? `/person/${movie.directorId}`
+                        : `/people?q=${encodeURIComponent(movie.director)}`
+                    }
+                    className="underline decoration-cinema-gold/40 underline-offset-4 transition hover:text-cinema-ivory"
+                  >
+                    {movie.director}
+                  </Link>
                 </p>
                 <h1 className="mt-2 font-serif text-4xl font-semibold leading-tight text-cinema-ivory sm:text-6xl">
                   {movie.title}
@@ -278,7 +288,16 @@ export function MovieDetailPage({ onPlayTrailer }: MovieDetailPageProps) {
               <ul className="mt-4 divide-y divide-white/10">
                 {movie.cast.map((person) => (
                   <li key={person.name} className="flex items-center justify-between gap-4 py-2.5 text-sm">
-                    <span className="font-medium text-cinema-ivory">{person.name}</span>
+                    <Link
+                      to={
+                        person.id
+                          ? `/person/${person.id}`
+                          : `/people?q=${encodeURIComponent(person.name)}`
+                      }
+                      className="font-medium text-cinema-ivory transition hover:text-cinema-gold"
+                    >
+                      {person.name}
+                    </Link>
                     <span className="truncate text-right text-xs text-cinema-muted">{person.role}</span>
                   </li>
                 ))}

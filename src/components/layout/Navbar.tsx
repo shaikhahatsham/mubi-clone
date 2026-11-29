@@ -54,6 +54,9 @@ export function Navbar({ onOpenSearch }: NavbarProps) {
           <NavLink to="/discover" className={navLinkClass}>
             Discover
           </NavLink>
+          <NavLink to="/people" className={navLinkClass}>
+            People
+          </NavLink>
           <NavLink to="/watchlist" className={navLinkClass}>
             <span className="inline-flex items-center gap-1.5">
               Watchlist
@@ -109,6 +112,9 @@ export function Navbar({ onOpenSearch }: NavbarProps) {
             </NavLink>
             <NavLink to="/discover" className={navLinkClass}>
               Discover
+            </NavLink>
+            <NavLink to="/people" className={navLinkClass}>
+              People
             </NavLink>
             <NavLink to="/watchlist" className={navLinkClass}>
               <span className="inline-flex items-center gap-2">

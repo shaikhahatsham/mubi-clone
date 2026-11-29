@@ -29,6 +29,11 @@ export function Footer() {
               </Link>
             </li>
             <li>
+              <Link to="/people" className="transition hover:text-cinema-gold">
+                Actors &amp; Directors
+              </Link>
+            </li>
+            <li>
               <Link to="/watchlist" className="transition hover:text-cinema-gold">
                 My Watchlist
               </Link>
