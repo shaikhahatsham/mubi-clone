@@ -5,39 +5,27 @@ interface BrandLogoProps {
 
 export function BrandLogo({ compact = false, className = '' }: BrandLogoProps) {
   return (
-    <span className={`group inline-flex items-center gap-3 select-none ${className}`}>
-      {/* Original geometric M-aperture cinema emblem (no copyrighted MUBI assets) */}
-      <svg
-        width="30"
-        height="22"
-        viewBox="0 0 30 22"
-        fill="none"
-        aria-hidden="true"
-        className="shrink-0 transition-transform duration-300 group-hover:scale-105"
-      >
-        <rect x="2" y="3" width="4" height="16" rx="1.5" className="fill-cinema-ivory" />
-        <path
-          d="M6 4.5L15 13.5L24 4.5"
-          stroke="currentColor"
-          strokeWidth="3.6"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          className="text-cinema-ivory"
-        />
-        <rect x="24" y="3" width="4" height="16" rx="1.5" className="fill-cinema-ivory" />
-        <circle cx="15" cy="5" r="2.2" className="fill-cinema-gold" />
-      </svg>
-
+    <span className={`group inline-flex items-center gap-2.5 select-none ${className}`}>
       {!compact && (
-        <span className="flex flex-col leading-none">
-          <span className="font-sans text-lg font-extrabold tracking-[0.26em] text-cinema-ivory">
-            MUBI
-          </span>
-          <span className="mt-0.5 text-[9px] font-medium uppercase tracking-[0.24em] text-cinema-muted">
-            Movie Discovery
-          </span>
+        <span className="font-sans text-xl font-extrabold tracking-[0.12em] text-white">
+          MUBI
         </span>
       )}
+
+      {/* Original minimalist cinema-aperture mark (non-copyrighted geometric asset) */}
+      <svg
+        width="20"
+        height="18"
+        viewBox="0 0 20 18"
+        fill="none"
+        aria-hidden="true"
+        className="shrink-0 text-white transition-transform duration-300 group-hover:scale-105"
+      >
+        <rect x="1" y="2" width="3.5" height="14" rx="1" fill="currentColor" />
+        <rect x="6.5" y="5" width="3.5" height="11" rx="1" fill="currentColor" fillOpacity="0.85" />
+        <rect x="12" y="2" width="3.5" height="8" rx="1" fill="currentColor" />
+        <circle cx="17.2" cy="13.8" r="2.2" fill="currentColor" />
+      </svg>
     </span>
   );
 }
