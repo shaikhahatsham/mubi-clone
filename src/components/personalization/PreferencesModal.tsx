@@ -1,4 +1,4 @@
-import { Check, ChevronLeft, ChevronRight, Clock, Film, Globe, Sliders, Sparkles, X } from 'lucide-react';
+import { Check, ChevronLeft, ChevronRight, Clock, Film, Globe, Sliders, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { usePersonalization } from '@/context/PersonalizationContext';
 import { getAllGenres } from '@/services/movieService';
@@ -106,26 +106,24 @@ export function PreferencesModal() {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-4 backdrop-blur-md animate-fade-in"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/90 p-4 backdrop-blur-md animate-fade-in"
       role="dialog"
       aria-modal="true"
       aria-labelledby="mubi-next-onboarding-title"
       onClick={handleClose}
     >
       <div
-        className="relative flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-white/15 bg-cinema-charcoal shadow-2xl"
+        className="relative flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden border border-white/15 bg-cinema-charcoal shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Top bar */}
-        <div className="flex items-start justify-between border-b border-white/10 px-6 py-5 sm:px-8">
+        <div className="flex items-start justify-between border-b border-white/[0.08] px-7 py-6">
           <div>
-            <p className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-editorial text-cinema-gold">
-              <Sparkles className="h-3.5 w-3.5" />
-              MUBI NEXT · Personalization
+            <p className="text-[10px] font-medium uppercase tracking-[0.26em] text-cinema-gold">
+              MUBI NEXT · Taste Profile
             </p>
             <h2
               id="mubi-next-onboarding-title"
-              className="mt-1 font-serif text-2xl font-semibold text-cinema-ivory sm:text-3xl"
+              className="mt-1 font-serif text-3xl font-normal text-cinema-ivory"
             >
               Curate Your Cinema Profile
             </h2>
@@ -135,41 +133,37 @@ export function PreferencesModal() {
             type="button"
             onClick={handleClose}
             aria-label="Close preferences"
-            className="flex h-9 w-9 items-center justify-center rounded-full border border-white/15 bg-white/5 text-cinema-muted transition hover:border-white/35 hover:text-cinema-ivory"
+            className="flex h-8 w-8 items-center justify-center border border-white/15 text-cinema-muted transition hover:border-white/40 hover:text-cinema-ivory"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
 
-        {/* Stepper tabs */}
-        <div className="grid grid-cols-4 gap-1 border-b border-white/10 bg-cinema-black/40 px-6 py-3 sm:px-8">
+        <div className="grid grid-cols-4 border-b border-white/[0.08] bg-cinema-black/60 px-7">
           {STEP_LABELS.map((label, idx) => (
             <button
               key={label}
               type="button"
               onClick={() => setStep(idx)}
-              className={`rounded-lg px-2 py-1.5 text-center text-[11px] font-medium uppercase tracking-wider transition ${
+              className={`border-b-2 py-3 text-center text-[10px] font-medium uppercase tracking-[0.18em] transition ${
                 idx === step
-                  ? 'bg-cinema-gold text-cinema-black font-semibold'
-                  : idx < step
-                    ? 'bg-white/10 text-cinema-ivory'
-                    : 'text-cinema-muted hover:text-cinema-ivory'
+                  ? 'border-cinema-gold text-cinema-ivory'
+                  : 'border-transparent text-cinema-muted hover:text-cinema-ivory'
               }`}
             >
-              {idx + 1}. {label}
+              0{idx + 1}. {label}
             </button>
           ))}
         </div>
 
-        {/* Step body */}
-        <div className="flex-1 overflow-y-auto px-6 py-6 sm:px-8">
+        <div className="flex-1 overflow-y-auto px-7 py-7">
           {step === 0 && (
             <div className="space-y-4">
-              <div className="flex items-center gap-2 text-sm text-cinema-ivory/90">
-                <Film className="h-4 w-4 text-cinema-gold" />
-                <span>Select your favourite genres (pick one or more):</span>
+              <div className="flex items-center gap-2 text-xs uppercase tracking-[0.18em] text-cinema-muted">
+                <Film className="h-3.5 w-3.5 text-cinema-gold" />
+                <span>Favourite Genres</span>
               </div>
-              <div className="flex flex-wrap gap-2.5">
+              <div className="flex flex-wrap gap-2">
                 {genres.map((genre) => {
                   const selected = favoriteGenres.includes(genre);
                   return (
@@ -177,13 +171,13 @@ export function PreferencesModal() {
                       key={genre}
                       type="button"
                       onClick={() => toggleItem(favoriteGenres, genre, setFavoriteGenres)}
-                      className={`inline-flex items-center gap-1.5 rounded-full border px-4 py-2 text-xs font-medium uppercase tracking-wider transition ${
+                      className={`inline-flex items-center gap-1.5 border px-4 py-2 text-[11px] font-medium uppercase tracking-[0.18em] transition ${
                         selected
-                          ? 'border-cinema-gold bg-cinema-gold text-cinema-black'
-                          : 'border-white/15 bg-cinema-surface text-cinema-ivory/85 hover:border-white/35'
+                          ? 'border-cinema-ivory bg-cinema-ivory text-cinema-black'
+                          : 'border-white/15 bg-cinema-surface text-cinema-muted hover:border-white/40 hover:text-cinema-ivory'
                       }`}
                     >
-                      {selected && <Check className="h-3.5 w-3.5" />}
+                      {selected && <Check className="h-3 w-3" />}
                       {genre}
                     </button>
                   );
@@ -194,9 +188,9 @@ export function PreferencesModal() {
 
           {step === 1 && (
             <div className="space-y-4">
-              <div className="flex items-center gap-2 text-sm text-cinema-ivory/90">
-                <Globe className="h-4 w-4 text-cinema-gold" />
-                <span>Choose your preferred film languages:</span>
+              <div className="flex items-center gap-2 text-xs uppercase tracking-[0.18em] text-cinema-muted">
+                <Globe className="h-3.5 w-3.5 text-cinema-gold" />
+                <span>Preferred Languages</span>
               </div>
               <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
                 {AVAILABLE_LANGUAGES.map((lang) => {
@@ -206,14 +200,14 @@ export function PreferencesModal() {
                       key={lang}
                       type="button"
                       onClick={() => toggleItem(preferredLanguages, lang, setPreferredLanguages)}
-                      className={`flex items-center justify-between rounded-xl border px-4 py-3 text-sm transition ${
+                      className={`flex items-center justify-between border px-4 py-3 text-xs uppercase tracking-[0.14em] transition ${
                         selected
-                          ? 'border-cinema-gold bg-cinema-gold/15 text-cinema-ivory'
+                          ? 'border-cinema-gold bg-cinema-gold/10 text-cinema-ivory'
                           : 'border-white/10 bg-cinema-surface text-cinema-muted hover:border-white/30 hover:text-cinema-ivory'
                       }`}
                     >
-                      <span className="font-medium">{lang}</span>
-                      {selected && <Check className="h-4 w-4 text-cinema-gold" />}
+                      <span>{lang}</span>
+                      {selected && <Check className="h-3.5 w-3.5 text-cinema-gold" />}
                     </button>
                   );
                 })}
@@ -223,11 +217,10 @@ export function PreferencesModal() {
 
           {step === 2 && (
             <div className="space-y-4">
-              <div className="flex items-center gap-2 text-sm text-cinema-ivory/90">
-                <Sparkles className="h-4 w-4 text-cinema-gold" />
-                <span>Which moods resonate most with your evenings?</span>
+              <div className="text-xs uppercase tracking-[0.18em] text-cinema-muted">
+                Select Favourite Moods
               </div>
-              <div className="grid gap-3 sm:grid-cols-2">
+              <div className="grid gap-2.5 sm:grid-cols-2">
                 {ALL_MOODS.map((mood) => {
                   const profile = MOOD_PROFILES[mood];
                   const selected = favoriteMoods.includes(mood);
@@ -236,25 +229,19 @@ export function PreferencesModal() {
                       key={mood}
                       type="button"
                       onClick={() => toggleItem(favoriteMoods, mood, setFavoriteMoods)}
-                      className={`flex items-start gap-3 rounded-xl border p-3.5 text-left transition ${
+                      className={`border p-4 text-left transition ${
                         selected
-                          ? 'border-cinema-gold bg-cinema-gold/15'
+                          ? 'border-cinema-gold bg-cinema-gold/10'
                           : 'border-white/10 bg-cinema-surface hover:border-white/30'
                       }`}
                     >
-                      <span
-                        className="mt-1 h-3 w-3 shrink-0 rounded-full"
-                        style={{ backgroundColor: profile.accentColor }}
-                      />
-                      <div className="min-w-0 flex-1">
-                        <div className="flex items-center justify-between">
-                          <span className="font-serif text-lg font-semibold text-cinema-ivory">
-                            {profile.label}
-                          </span>
-                          {selected && <Check className="h-4 w-4 text-cinema-gold" />}
-                        </div>
-                        <p className="mt-0.5 text-xs text-cinema-muted">{profile.tagline}</p>
+                      <div className="flex items-center justify-between">
+                        <span className="font-serif text-lg text-cinema-ivory">
+                          {profile.label}
+                        </span>
+                        {selected && <Check className="h-3.5 w-3.5 text-cinema-gold" />}
                       </div>
+                      <p className="mt-1 text-xs text-cinema-muted">{profile.tagline}</p>
                     </button>
                   );
                 })}
@@ -265,9 +252,9 @@ export function PreferencesModal() {
           {step === 3 && (
             <div className="space-y-6">
               <div className="space-y-3">
-                <div className="flex items-center gap-2 text-sm text-cinema-ivory/90">
-                  <Clock className="h-4 w-4 text-cinema-gold" />
-                  <span>Preferred film duration:</span>
+                <div className="flex items-center gap-2 text-xs uppercase tracking-[0.18em] text-cinema-muted">
+                  <Clock className="h-3.5 w-3.5 text-cinema-gold" />
+                  <span>Preferred Runtime</span>
                 </div>
                 <div className="grid gap-2.5 sm:grid-cols-3">
                   {DURATION_OPTIONS.map((opt) => {
@@ -279,19 +266,19 @@ export function PreferencesModal() {
                         onClick={() =>
                           toggleItem(preferredDurations, opt.value, setPreferredDurations)
                         }
-                        className={`rounded-xl border p-3.5 text-left transition ${
+                        className={`border p-3.5 text-left transition ${
                           selected
-                            ? 'border-cinema-gold bg-cinema-gold/15 text-cinema-ivory'
+                            ? 'border-cinema-gold bg-cinema-gold/10 text-cinema-ivory'
                             : 'border-white/10 bg-cinema-surface text-cinema-muted hover:border-white/30'
                         }`}
                       >
                         <div className="flex items-center justify-between">
-                          <span className="text-sm font-semibold text-cinema-ivory">
+                          <span className="text-xs font-medium uppercase tracking-wider text-cinema-ivory">
                             {opt.label}
                           </span>
-                          {selected && <Check className="h-4 w-4 text-cinema-gold" />}
+                          {selected && <Check className="h-3.5 w-3.5 text-cinema-gold" />}
                         </div>
-                        <p className="mt-1 font-mono text-[11px] text-cinema-muted">{opt.detail}</p>
+                        <p className="mt-1 font-mono text-[10px] text-cinema-muted">{opt.detail}</p>
                       </button>
                     );
                   })}
@@ -299,9 +286,9 @@ export function PreferencesModal() {
               </div>
 
               <div className="space-y-3">
-                <div className="flex items-center gap-2 text-sm text-cinema-ivory/90">
-                  <Sliders className="h-4 w-4 text-cinema-gold" />
-                  <span>Favourite types of cinema:</span>
+                <div className="flex items-center gap-2 text-xs uppercase tracking-[0.18em] text-cinema-muted">
+                  <Sliders className="h-3.5 w-3.5 text-cinema-gold" />
+                  <span>Cinema Sensibility</span>
                 </div>
                 <div className="flex flex-wrap gap-2">
                   {CINEMA_STYLE_OPTIONS.map((style) => {
@@ -311,13 +298,13 @@ export function PreferencesModal() {
                         key={style}
                         type="button"
                         onClick={() => toggleItem(cinemaStyles, style, setCinemaStyles)}
-                        className={`inline-flex items-center gap-1.5 rounded-full border px-4 py-2 text-xs font-medium transition ${
+                        className={`inline-flex items-center gap-1.5 border px-4 py-2 text-[11px] uppercase tracking-[0.16em] transition ${
                           selected
-                            ? 'border-cinema-gold bg-cinema-gold text-cinema-black'
-                            : 'border-white/15 bg-cinema-surface text-cinema-ivory/85 hover:border-white/35'
+                            ? 'border-cinema-ivory bg-cinema-ivory text-cinema-black'
+                            : 'border-white/15 bg-cinema-surface text-cinema-muted hover:border-white/35 hover:text-cinema-ivory'
                         }`}
                       >
-                        {selected && <Check className="h-3.5 w-3.5" />}
+                        {selected && <Check className="h-3 w-3" />}
                         {style}
                       </button>
                     );
@@ -328,14 +315,13 @@ export function PreferencesModal() {
           )}
         </div>
 
-        {/* Footer actions */}
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/10 bg-cinema-black/60 px-6 py-4 sm:px-8">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/[0.08] bg-cinema-black/80 px-7 py-4">
           <button
             type="button"
             onClick={handleClose}
-            className="text-xs font-medium uppercase tracking-widest text-cinema-muted transition hover:text-cinema-ivory"
+            className="text-[11px] font-medium uppercase tracking-[0.2em] text-cinema-muted transition hover:text-cinema-ivory"
           >
-            {preferences.onboardingCompleted ? 'Cancel' : 'Skip for now'}
+            {preferences.onboardingCompleted ? 'Cancel' : 'Skip'}
           </button>
 
           <div className="flex items-center gap-2.5">
@@ -343,7 +329,7 @@ export function PreferencesModal() {
               <button
                 type="button"
                 onClick={() => setStep((s) => Math.max(0, s - 1))}
-                className="inline-flex items-center gap-1 rounded-full border border-white/15 px-4 py-2 text-xs font-medium uppercase tracking-widest text-cinema-ivory transition hover:border-white/40"
+                className="inline-flex items-center gap-1 border border-white/15 px-4 py-2.5 text-[11px] uppercase tracking-[0.18em] text-cinema-ivory transition hover:border-white/40"
               >
                 <ChevronLeft className="h-3.5 w-3.5" />
                 Back
@@ -354,7 +340,7 @@ export function PreferencesModal() {
               <button
                 type="button"
                 onClick={() => setStep((s) => Math.min(STEP_LABELS.length - 1, s + 1))}
-                className="inline-flex items-center gap-1.5 rounded-full bg-cinema-ivory px-5 py-2.5 text-xs font-semibold uppercase tracking-widest text-cinema-black transition hover:bg-cinema-gold"
+                className="inline-flex items-center gap-1.5 bg-cinema-ivory px-6 py-2.5 text-[11px] font-semibold uppercase tracking-[0.2em] text-cinema-black transition hover:bg-cinema-gold"
               >
                 Next
                 <ChevronRight className="h-3.5 w-3.5" />
@@ -363,10 +349,10 @@ export function PreferencesModal() {
               <button
                 type="button"
                 onClick={handleSave}
-                className="inline-flex items-center gap-1.5 rounded-full bg-cinema-gold px-6 py-2.5 text-xs font-semibold uppercase tracking-widest text-cinema-black transition hover:bg-cinema-ivory"
+                className="inline-flex items-center gap-1.5 bg-cinema-gold px-6 py-2.5 text-[11px] font-semibold uppercase tracking-[0.2em] text-cinema-black transition hover:bg-cinema-ivory"
               >
-                <Check className="h-4 w-4" />
-                Save Preferences
+                <Check className="h-3.5 w-3.5" />
+                Save Profile
               </button>
             )}
           </div>

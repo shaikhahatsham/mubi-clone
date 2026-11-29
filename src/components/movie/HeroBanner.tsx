@@ -1,4 +1,4 @@
-import { Bookmark, Check, ChevronLeft, ChevronRight, Info, Play, Star } from 'lucide-react';
+import { Bookmark, Check, ChevronLeft, ChevronRight, Play } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useWatchlist } from '@/context/WatchlistContext';
@@ -17,7 +17,7 @@ export function HeroBanner({ movies, onPlayTrailer }: HeroBannerProps) {
     if (movies.length <= 1) return;
     const timer = window.setInterval(() => {
       setActiveIndex((prev) => (prev + 1) % movies.length);
-    }, 8000);
+    }, 9000);
     return () => window.clearInterval(timer);
   }, [movies.length]);
 
@@ -32,128 +32,112 @@ export function HeroBanner({ movies, onPlayTrailer }: HeroBannerProps) {
   return (
     <section
       aria-label="Featured cinema"
-      className="relative isolate min-h-[76vh] w-full overflow-hidden border-b border-white/10 bg-cinema-black pt-20 sm:min-h-[82vh]"
+      className="relative isolate min-h-[82vh] w-full overflow-hidden border-b border-white/[0.07] bg-cinema-black pt-16 sm:min-h-[86vh]"
     >
-      {/* Backdrop layer */}
+      {/* Backdrop */}
       <div className="absolute inset-0 -z-10">
         <img
           key={activeMovie.id}
           src={activeMovie.backdropUrl}
           alt={`${activeMovie.title} backdrop`}
-          className="h-full w-full object-cover opacity-80 transition-opacity duration-700"
+          className="h-full w-full object-cover opacity-75 transition-opacity duration-1000"
         />
         <div className="cinema-vignette absolute inset-0" />
-        <div className="absolute inset-0 bg-gradient-to-r from-cinema-black via-cinema-black/70 to-transparent" />
+        <div className="absolute inset-0 bg-gradient-to-r from-cinema-black via-cinema-black/65 to-transparent" />
       </div>
 
-      <div className="mx-auto flex min-h-[calc(76vh-5rem)] max-w-7xl flex-col justify-end px-6 pb-14 pt-12 sm:min-h-[calc(82vh-5rem)] sm:px-10 sm:pb-16">
+      <div className="mx-auto flex min-h-[calc(82vh-4rem)] max-w-7xl flex-col justify-end px-6 pb-12 pt-16 sm:min-h-[calc(86vh-4rem)] sm:px-10 sm:pb-16">
         <div className="max-w-2xl space-y-5 animate-fade-up" key={`meta-${activeMovie.id}`}>
-          <div className="flex flex-wrap items-center gap-3 text-xs">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-cinema-gold/40 bg-cinema-gold/15 px-3 py-1 font-medium uppercase tracking-editorial text-cinema-gold">
-              Now Showing
-            </span>
-            <span className="font-mono text-cinema-ivory/80">{activeMovie.releaseYear}</span>
-            <span className="text-cinema-muted">·</span>
-            <span className="text-cinema-ivory/80">{activeMovie.country}</span>
-            <span className="text-cinema-muted">·</span>
-            <span className="inline-flex items-center gap-1 font-mono text-cinema-ivory">
-              <Star className="h-3.5 w-3.5 fill-cinema-gold text-cinema-gold" />
-              {activeMovie.rating.toFixed(1)}
-            </span>
-          </div>
+          <p className="font-mono text-[11px] uppercase tracking-[0.26em] text-cinema-gold">
+            Now Showing · {activeMovie.releaseYear} · {activeMovie.country} · ★{' '}
+            {activeMovie.rating.toFixed(1)}
+          </p>
 
           <div>
-            <p className="text-xs font-medium uppercase tracking-widePlus text-cinema-muted">
-              A Film by {activeMovie.director}
+            <p className="text-[11px] font-medium uppercase tracking-[0.28em] text-cinema-muted">
+              Directed by {activeMovie.director}
             </p>
-            <h1 className="mt-2 font-serif text-4xl font-semibold leading-[1.05] tracking-tight text-cinema-ivory sm:text-6xl lg:text-7xl">
+            <h1 className="mt-2 font-serif text-5xl font-normal leading-[1.02] tracking-tight text-cinema-ivory sm:text-7xl">
               {activeMovie.title}
             </h1>
           </div>
 
-          <p className="max-w-xl text-sm leading-relaxed text-cinema-ivory/80 sm:text-base">
+          <p className="line-clamp-3 max-w-xl text-sm leading-relaxed text-cinema-ivory/75 sm:text-base">
             {activeMovie.overview}
           </p>
 
-          <div className="flex flex-wrap items-center gap-2 text-[11px] uppercase tracking-widest text-cinema-muted">
-            {activeMovie.genres.map((genre) => (
-              <Link
-                key={genre}
-                to={`/discover?genre=${encodeURIComponent(genre)}`}
-                className="rounded-full border border-white/10 bg-white/5 px-3 py-1 transition hover:border-cinema-gold/50 hover:text-cinema-ivory"
-              >
-                {genre}
-              </Link>
-            ))}
-            <span className="px-1 font-mono">{activeMovie.runtimeMinutes} MIN</span>
-          </div>
+          <p className="text-[11px] uppercase tracking-[0.22em] text-cinema-muted">
+            {activeMovie.genres.slice(0, 3).join('  /  ')} · {activeMovie.runtimeMinutes} Min
+          </p>
 
-          <div className="flex flex-wrap items-center gap-3 pt-2">
+          <div className="flex flex-wrap items-center gap-3 pt-3">
             <button
               type="button"
               onClick={() => onPlayTrailer(activeMovie)}
-              className="inline-flex items-center gap-2.5 rounded-full bg-cinema-ivory px-6 py-3 text-xs font-semibold uppercase tracking-widest text-cinema-black transition hover:bg-cinema-gold"
+              className="inline-flex items-center gap-2.5 bg-cinema-ivory px-7 py-3.5 text-[11px] font-semibold uppercase tracking-[0.22em] text-cinema-black transition hover:bg-cinema-gold"
             >
-              <Play className="h-4 w-4 fill-current" />
+              <Play className="h-3.5 w-3.5 fill-current" />
               Watch Trailer
             </button>
 
             <button
               type="button"
               onClick={() => toggleWatchlist(activeMovie)}
-              className={`inline-flex items-center gap-2 rounded-full border px-5 py-3 text-xs font-semibold uppercase tracking-widest transition ${
+              className={`inline-flex items-center gap-2 border px-6 py-3.5 text-[11px] font-medium uppercase tracking-[0.22em] transition ${
                 saved
-                  ? 'border-cinema-gold bg-cinema-gold/20 text-cinema-gold'
-                  : 'border-white/20 bg-black/40 text-cinema-ivory backdrop-blur-sm hover:border-white/45 hover:bg-white/10'
+                  ? 'border-cinema-gold bg-cinema-gold/10 text-cinema-gold'
+                  : 'border-white/20 bg-black/30 text-cinema-ivory hover:border-white/50'
               }`}
             >
-              {saved ? <Check className="h-4 w-4" /> : <Bookmark className="h-4 w-4" />}
-              {saved ? 'In Watchlist' : 'Add to Watchlist'}
+              {saved ? <Check className="h-3.5 w-3.5" /> : <Bookmark className="h-3.5 w-3.5" />}
+              {saved ? 'In Watchlist' : 'Watchlist'}
             </button>
 
             <Link
               to={`/movie/${activeMovie.id}`}
-              className="inline-flex items-center gap-2 rounded-full border border-white/15 px-5 py-3 text-xs font-medium uppercase tracking-widest text-cinema-ivory/85 transition hover:border-white/40 hover:text-cinema-ivory"
+              className="px-4 py-3.5 text-[11px] font-medium uppercase tracking-[0.22em] text-cinema-muted underline-offset-4 transition hover:text-cinema-ivory hover:underline"
             >
-              <Info className="h-4 w-4" />
               Film Notes
             </Link>
           </div>
         </div>
 
-        {/* Slide switcher */}
+        {/* Minimal line indicator */}
         {movies.length > 1 && (
-          <div className="mt-10 flex items-center justify-between border-t border-white/10 pt-5">
-            <div className="flex items-center gap-2">
+          <div className="mt-12 flex items-center justify-between border-t border-white/[0.08] pt-5">
+            <div className="flex items-center gap-3">
               {movies.map((item, idx) => (
                 <button
                   key={item.id}
                   type="button"
                   onClick={() => setActiveIndex(idx)}
                   aria-label={`Show featured film ${item.title}`}
-                  className={`h-1.5 rounded-full transition-all ${
+                  className={`h-px transition-all duration-300 ${
                     idx === activeIndex
-                      ? 'w-10 bg-cinema-gold'
-                      : 'w-4 bg-white/25 hover:bg-white/45'
+                      ? 'w-12 bg-cinema-gold'
+                      : 'w-5 bg-white/20 hover:bg-white/45'
                   }`}
                 />
               ))}
             </div>
 
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-4 text-cinema-muted">
               <button
                 type="button"
                 onClick={goPrev}
                 aria-label="Previous featured film"
-                className="flex h-9 w-9 items-center justify-center rounded-full border border-white/15 bg-black/40 text-cinema-ivory transition hover:border-white/40 hover:bg-white/10"
+                className="transition hover:text-cinema-ivory"
               >
                 <ChevronLeft className="h-4 w-4" />
               </button>
+              <span className="font-mono text-[11px]">
+                0{activeIndex + 1} / 0{movies.length}
+              </span>
               <button
                 type="button"
                 onClick={goNext}
                 aria-label="Next featured film"
-                className="flex h-9 w-9 items-center justify-center rounded-full border border-white/15 bg-black/40 text-cinema-ivory transition hover:border-white/40 hover:bg-white/10"
+                className="transition hover:text-cinema-ivory"
               >
                 <ChevronRight className="h-4 w-4" />
               </button>

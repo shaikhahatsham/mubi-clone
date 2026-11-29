@@ -9,8 +9,8 @@
   }
 
   body {
-    background-color: #070709;
-    color: #f4f0e8;
+    background-color: #050506;
+    color: #f5f2eb;
     font-family: 'Inter', system-ui, -apple-system, sans-serif;
     overflow-x: hidden;
   }
@@ -26,18 +26,13 @@
     scrollbar-width: none;
   }
 
-  .film-grain {
-    background-image: radial-gradient(rgba(255, 255, 255, 0.04) 1px, transparent 0);
-    background-size: 24px 24px;
-  }
-
   .cinema-vignette {
     background: linear-gradient(
       180deg,
-      rgba(7, 7, 9, 0.35) 0%,
-      rgba(7, 7, 9, 0.15) 35%,
-      rgba(7, 7, 9, 0.82) 78%,
-      rgba(7, 7, 9, 1) 100%
+      rgba(5, 5, 6, 0.45) 0%,
+      rgba(5, 5, 6, 0.12) 38%,
+      rgba(5, 5, 6, 0.85) 80%,
+      rgba(5, 5, 6, 1) 100%
     );
   }
 }
